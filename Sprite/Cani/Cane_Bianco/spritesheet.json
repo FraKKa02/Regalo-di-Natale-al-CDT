@@ -1,0 +1,51 @@
+{ "frames": {
+   "cane_bianco 0.ase": {
+    "frame": { "x": 0, "y": 0, "w": 34, "h": 26 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 26 },
+    "sourceSize": { "w": 34, "h": 26 },
+    "duration": 100
+   },
+   "cane_bianco 1.ase": {
+    "frame": { "x": 34, "y": 0, "w": 34, "h": 26 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 26 },
+    "sourceSize": { "w": 34, "h": 26 },
+    "duration": 100
+   },
+   "cane_bianco 2.ase": {
+    "frame": { "x": 68, "y": 0, "w": 34, "h": 26 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 26 },
+    "sourceSize": { "w": 34, "h": 26 },
+    "duration": 100
+   },
+   "cane_bianco 3.ase": {
+    "frame": { "x": 102, "y": 0, "w": 34, "h": 26 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 26 },
+    "sourceSize": { "w": 34, "h": 26 },
+    "duration": 100
+   },
+   "cane_bianco 4.ase": {
+    "frame": { "x": 136, "y": 0, "w": 34, "h": 26 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 26 },
+    "sourceSize": { "w": 34, "h": 26 },
+    "duration": 100
+   }
+ },
+ "meta": {
+  "app": "https://github.com/LibreSprite/LibreSprite/",
+  "version": "1.3",
+  "image": "c:\\Users\\mgiur\\Desktop\\Personale\\Progetti AG\\Regali di natale\\Sprite\\Cani\\Cane_Bianco\\spritesheet.png",
+  "format": "RGBA8888",
+  "size": { "w": 170, "h": 26 },
+  "scale": "1"
+ }
+}
