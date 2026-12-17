@@ -3943,6 +3943,7 @@
       // INTERAZIONE AL TOCCO (Effetti visivi + audio migliorati!)
       // ============================================================
       canvas.addEventListener('pointerdown', (e) => {
+        lastPointerDownId = e.pointerId;
         const rect = canvas.getBoundingClientRect();
         const x = ((e.clientX - rect.left) / rect.width) * W;
         const y = ((e.clientY - rect.top) / rect.height) * H;
@@ -5685,12 +5686,34 @@
         });
       }
 
-      let vinylModalOpenedAt = 0;
-      let photoModalOpenedAt = 0;
+      let lastPointerDownId = null;
+      let pendingModalPointerId = null;
+      let vinylModalUnlockAt = 0;
+      let photoModalUnlockAt = 0;
+
+      window.addEventListener('pointerup', (e) => {
+        if (pendingModalPointerId !== null && e.pointerId === pendingModalPointerId) {
+          pendingModalPointerId = null;
+          if (photoModal && photoModal.classList.contains('visible')) {
+            photoModalUnlockAt = performance.now() + 340;
+          }
+          if (vinylModal && vinylModal.classList.contains('visible')) {
+            vinylModalUnlockAt = performance.now() + 340;
+          }
+        }
+      }, true);
+      window.addEventListener('pointercancel', (e) => {
+        if (pendingModalPointerId !== null && e.pointerId === pendingModalPointerId) {
+          pendingModalPointerId = null;
+          photoModalUnlockAt = performance.now() + 340;
+          vinylModalUnlockAt = performance.now() + 340;
+        }
+      }, true);
 
       function openVinylModal() {
         if (!vinylModal) return;
-        vinylModalOpenedAt = performance.now();
+        vinylModalUnlockAt = performance.now() + 450;
+        pendingModalPointerId = lastPointerDownId;
         updateVinylUI();
         vinylModal.classList.add('visible');
       }
@@ -5733,12 +5756,13 @@
 
       if (vinylModal) {
         vinylModal.addEventListener('click', (e) => {
-          if (performance.now() - vinylModalOpenedAt < 450) return;
+          if (pendingModalPointerId !== null || performance.now() < vinylModalUnlockAt) return;
           if (e.target === vinylModal) vinylModal.classList.remove('visible');
         });
         vinylModal.querySelectorAll('[data-track]').forEach((btn) => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (pendingModalPointerId !== null || performance.now() < vinylModalUnlockAt) return;
             selectVinylTrack(btn.getAttribute('data-track'));
           });
         });
@@ -5746,13 +5770,15 @@
       if (vinylClose) {
         vinylClose.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (pendingModalPointerId !== null || performance.now() < vinylModalUnlockAt) return;
           vinylModal.classList.remove('visible');
         });
       }
 
       function openPhotoModal(src, title) {
         if (!photoModal) return;
-        photoModalOpenedAt = performance.now();
+        photoModalUnlockAt = performance.now() + 450;
+        pendingModalPointerId = lastPointerDownId;
         photoModalImg.src = src;
         photoModalImg.alt = title;
         photoModalTitle.textContent = title;
@@ -5763,8 +5789,8 @@
       if (photoModal) {
         photoModal.addEventListener('click', (e) => {
           e.stopPropagation();
-          // Ignora il "click fantasma" generato dal telefono subito dopo pointerdown!
-          if (performance.now() - photoModalOpenedAt < 450) return;
+          // Ignora il "click fantasma" generato dal telefono subito dopo pointerdown/pointerup!
+          if (pendingModalPointerId !== null || performance.now() < photoModalUnlockAt) return;
           photoModal.classList.remove('visible');
         });
       }
