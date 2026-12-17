@@ -71,6 +71,12 @@
       transform: scale(1);
     }
 
+    .phone-frame.opened.window-zoomed canvas#scene {
+      transform-origin: 83% 32.5%;
+      transform: scale(3.05);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     /* ============================================================
        SCHERMATA INIZIALE: LETTERA BIANCA + FRANCOBOLLO INTERATTIVO
        ============================================================ */
@@ -536,6 +542,92 @@
       letter-spacing: 0.4px;
     }
 
+    /* Finestra zoommata con la stella cadente di Stella! */
+    .stella-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(16, 12, 26, 0.86) 0%, rgba(8, 5, 14, 0.94) 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+      cursor: pointer;
+    }
+
+    .stella-modal.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .stella-comment {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px) scale(0.86);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(48, 18, 38, 0.94) 0%, rgba(24, 9, 20, 0.96) 100%);
+      border: 2px solid #ffe066;
+      color: #fff6cc;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(255, 210, 80, 0.55);
+      box-shadow:
+        0 6px 22px rgba(0, 0, 0, 0.7),
+        0 0 22px rgba(255, 215, 80, 0.42);
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .stella-comment.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .stella-window-wrap {
+      padding: 6px;
+      border-radius: 10px;
+      background: linear-gradient(165deg, #4f2c1b 0%, #2a150c 100%);
+      border: 2.5px solid #8a5132;
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.85),
+        0 0 34px rgba(130, 180, 255, 0.22);
+      transform: scale(0.72);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stella-modal.visible .stella-window-wrap {
+      transform: scale(1);
+    }
+
+    .stella-canvas {
+      display: block;
+      width: min(78vw, 312px);
+      height: auto;
+      aspect-ratio: 180 / 256;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      border-radius: 4px;
+    }
+
+    .stella-sub {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 9.5px;
+      color: rgba(255, 232, 245, 0.72);
+      letter-spacing: 0.4px;
+    }
+
     /* Selettore vinili del giradischi (4 dischi + ritorno musica natalizia!) */
     .vinyl-modal {
       position: absolute;
@@ -769,6 +861,13 @@
         <div class="photo-modal-sub">Tocca per chiudere</div>
       </div>
     </div>
+    <div class="stella-modal" id="stellaModal" role="dialog" aria-modal="true" aria-label="Finestra innevata con stella cadente">
+      <div class="stella-comment" id="stellaComment">★ Oddio ma è Stella!! ★</div>
+      <div class="stella-window-wrap">
+        <canvas class="stella-canvas" id="stellaCanvas" width="180" height="256"></canvas>
+      </div>
+      <div class="stella-sub">Tocca per tornare alla stanza</div>
+    </div>
     <div class="vinyl-modal" id="vinylModal" role="dialog" aria-modal="true" aria-label="Seleziona un vinile">
       <div class="vinyl-box" id="vinylBox">
         <div class="vinyl-header">
@@ -887,6 +986,8 @@
           sitPokeRightLaugh: loadSprite('Sprite/Persona_1/sit_poke_right_laugh.png'),
           sitCheerDog: loadSprite('Sprite/Persona_1/sit_cheer_dog.png'),
           standCheerDog: loadSprite('Sprite/Persona_1/stand_cheer_dog.png'),
+          sitHeartEyes: loadSprite('Sprite/Persona_1/sit_heart_eyes.png'),
+          standHeartEyes: loadSprite('Sprite/Persona_1/stand_heart_eyes.png'),
         },
         p2: {
           idle: loadSprite('Sprite/Persona_2/sit_idle.png'),
@@ -905,6 +1006,8 @@
           sitShowPhone: loadSprite('Sprite/Persona_2/sit_show_phone.png'),
           standShowPhone: loadSprite('Sprite/Persona_2/stand_show_phone.png'),
           standBehindPokeLaugh: loadSprite('Sprite/Persona_2/stand_behind_poke_laugh.png'),
+          sitHeartEyes: loadSprite('Sprite/Persona_2/sit_heart_eyes.png'),
+          standHeartEyes: loadSprite('Sprite/Persona_2/stand_heart_eyes.png'),
         },
         p3: {
           idle: loadSprite('Sprite/Persona_3/sit_idle.png'),
@@ -926,9 +1029,12 @@
           sitPokeLeftLaugh: loadSprite('Sprite/Persona_3/sit_poke_left_laugh.png'),
           sitCheerDog: loadSprite('Sprite/Persona_3/sit_cheer_dog.png'),
           standCheerDog: loadSprite('Sprite/Persona_3/stand_cheer_dog.png'),
+          sitHeartEyes: loadSprite('Sprite/Persona_3/sit_heart_eyes.png'),
+          standHeartEyes: loadSprite('Sprite/Persona_3/stand_heart_eyes.png'),
         },
         extra: {
           phoneHunk: loadSprite('Sprite/Extra/phone_hunk.png'),
+          stellaStar: loadSprite('Sprite/Extra/stella_cadente.png'),
         },
         babbo: {
           walk1: loadSprite('Sprite/Babbo/walk_1.png'),
@@ -945,6 +1051,7 @@
           sitTalk: loadSprite('Sprite/Babbo/sit_talk.png'),
           sitLaugh: loadSprite('Sprite/Babbo/sit_laugh.png'),
           sitCrossedScream: loadSprite('Sprite/Babbo/sit_crossed_scream.png'),
+          sitHeartEyes: loadSprite('Sprite/Babbo/sit_heart_eyes.png'),
           pullPants: loadSprite('Sprite/Babbo/pull_pants.png'),
           santaIdle: loadSprite('Sprite/Babbo/santa_idle.png'),
           sack: loadSprite('Sprite/Babbo/sack.png'),
@@ -963,6 +1070,7 @@
           white: {
             sleep1: loadSprite('Sprite/Cani/Cane_Bianco/sleep_1.png'),
             sleep2: loadSprite('Sprite/Cani/Cane_Bianco/sleep_2.png'),
+            awake:  loadSprite('Sprite/Cani/Cane_Bianco/awake.png'),
             run1:   loadSprite('Sprite/Cani/Cane_Bianco/run_1.png'),
             run2:   loadSprite('Sprite/Cani/Cane_Bianco/run_2.png'),
             rest:   loadSprite('Sprite/Cani/Cane_Bianco/rest.png'),
@@ -970,11 +1078,33 @@
           brown: {
             sleep1: loadSprite('Sprite/Cani/Cane_Marrone/sleep_1.png'),
             sleep2: loadSprite('Sprite/Cani/Cane_Marrone/sleep_2.png'),
+            awake:  loadSprite('Sprite/Cani/Cane_Marrone/awake.png'),
             run1:   loadSprite('Sprite/Cani/Cane_Marrone/run_1.png'),
             run2:   loadSprite('Sprite/Cani/Cane_Marrone/run_2.png'),
             rest:   loadSprite('Sprite/Cani/Cane_Marrone/rest.png'),
           },
         },
+        cat: {
+          jump:   loadSprite('Sprite/Gatto/jump.png'),
+          meow:   loadSprite('Sprite/Gatto/meow.png'),
+          sleep1: loadSprite('Sprite/Gatto/sleep_1.png'),
+          sleep2: loadSprite('Sprite/Gatto/sleep_2.png'),
+        },
+      };
+
+      // Stato della gattina nascosta nell'albero (si scuote 4s -> salta davanti al camino -> miagola -> dorme sotto al camino!)
+      const cat = {
+        state: 'hidden', // 'hidden' | 'tree_shake' | 'falling' | 'meow' | 'sleeping'
+        timer: 0,
+        shakeDur: 4.0,
+        rustleTimer: 0,
+        leafTimer: 0,
+        secondMeowDone: false,
+        x: 48,
+        y: 162,
+        w: 24,
+        h: 22,
+        leaves: [],
       };
 
       // Stato dei 2 cagnolini: Aaron (bianco grande) e Thomas (marrone piccolo)
@@ -989,6 +1119,7 @@
         barkTimer: 0,
         barkWho: 0,          // 0 = Thomas (marrone), 1 = Aaron (bianco)
         barkBubbleTimer: 0,
+        awakeTimer: 0,       // quando la gattina miagola davanti al camino, i cani si svegliano alzando la testa!
         white: { x: 10, y: 222, w: 34, h: 26, facingRight: true, startX: 10, startY: 222, restX: 8, restY: 342 },
         brown: { x: 43, y: 229, w: 24, h: 19, facingRight: true, startX: 43, startY: 229, restX: 178, restY: 339 },
       };
@@ -2236,6 +2367,9 @@
 
       function drawChristmasTree(t) {
         const cx = 38;
+        const isShaking = (cat.state === 'tree_shake');
+        const shakeIntensity = isShaking ? (1.1 + (cat.timer / cat.shakeDur) * 1.4) : 0;
+        const shakeX = isShaking ? Math.round(Math.sin(t * 28) * shakeIntensity) : 0;
 
         // Ombra dell'albero sul pavimento
         px(10, 226, 58, 14, 'rgba(14, 7, 5, 0.44)');
@@ -2248,6 +2382,9 @@
         px(cx - 9, 225, 18, 9, '#991d2e');
         px(cx - 10, 224, 20, 2, '#ebc04b');
         px(cx - 7, 226, 3, 7, '#c73245');
+
+        ctx.save();
+        if (shakeX !== 0) ctx.translate(shakeX, 0);
 
         // Chioma dell'albero con ciuffi di aghi nitidi e verde vivo/brillante
         const tiers = [
@@ -2382,6 +2519,16 @@
         px(cx - 1, 95, 2, 2, '#ffffff');
         px(cx - 4, 99, 2, 2, '#e69f22');
         px(cx + 2, 99, 2, 2, '#e69f22');
+
+        ctx.restore();
+
+        // Foglioline / aghi di pino che cadono mentre l'albero si scuote!
+        for (const lf of cat.leaves) {
+          ctx.globalAlpha = Math.max(0.15, lf.life / lf.maxLife);
+          px(lf.x, lf.y, 2, 1, lf.c);
+          px(lf.x + 1, lf.y + 1, 1, 1, '#1a703a');
+        }
+        ctx.globalAlpha = 1;
       }
 
       function drawWoodenFloor(fireIntensity, pinkIntensity) {
@@ -2613,10 +2760,12 @@
         M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'],
         N: ['#..#', '##.#', '#.##', '#..#', '#..#'],
         O: ['.#.', '#.#', '#.#', '#.#', '.#.'],
+        P: ['##.', '#.#', '##.', '#..', '#..'],
         R: ['##.', '#.#', '##.', '#.#', '#.#'],
         S: ['.##', '#..', '.#.', '..#', '##.'],
         T: ['###', '.#.', '.#.', '.#.', '.#.'],
         U: ['#.#', '#.#', '#.#', '#.#', '###'],
+        V: ['#.#', '#.#', '#.#', '#.#', '.#.'],
         W: ['#.#', '#.#', '###', '###', '#.#'],
         '!': ['#', '#', '#', '.', '#'],
         ' ': ['..', '..', '..', '..', '..'],
@@ -2831,7 +2980,10 @@
             dogs.state === 'go_rest' ||
             (dogs.state === 'approach' && ((dogs.chaser === 'white' && item.key === 'white') || (dogs.chaser === 'brown' && item.key === 'brown')));
 
-          if (dogs.state === 'sleep_tree') {
+          const isWokenByCat = ((dogs.state === 'sleep_tree' || dogs.state === 'resting') && dogs.awakeTimer > 0);
+          if (isWokenByCat) {
+            img = item.sp.awake;
+          } else if (dogs.state === 'sleep_tree') {
             const br = Math.floor(t * 1.15 + (item.key === 'brown' ? 0.5 : 0)) % 2;
             img = br === 0 ? item.sp.sleep1 : item.sp.sleep2;
           } else if (isRunning) {
@@ -2864,8 +3016,8 @@
             ctx.restore();
           }
 
-          // Piccole "z" fluttuanti mentre dormono sotto l'albero (o riposano!)
-          if (dogs.state === 'sleep_tree' || dogs.state === 'resting') {
+          // Piccole "z" fluttuanti mentre dormono sotto l'albero (o riposano!) — spariscono se svegliati dal gatto!
+          if ((dogs.state === 'sleep_tree' || dogs.state === 'resting') && dogs.awakeTimer <= 0) {
             const zp = (t * 0.55 + (item.key === 'brown' ? 0.45 : 0)) % 1;
             const zx = Math.floor(d.x + (d.facingRight ? d.w - 6 : 4) + Math.sin(t * 2.5) * 2);
             const zy = Math.floor(d.y - 2 - zp * 10);
@@ -2874,6 +3026,13 @@
             px(zx + 1, zy + 1, 1, 1, '#e8f4ff');
             px(zx, zy + 2, 3, 1, '#e8f4ff');
             ctx.globalAlpha = 1;
+          } else if (isWokenByCat && dogs.awakeTimer > 1.4) {
+            // Piccolo "!" sorpreso quando alzano la testa svegliati dal miagolio del gatto!
+            const ex = Math.floor(d.x + (d.facingRight ? d.w - 6 : 5));
+            const ey = Math.floor(d.y - 7 + (Math.floor(t * 8) % 2 === 0 ? -1 : 0));
+            px(ex - 1, ey - 1, 4, 8, '#2e161d');
+            px(ex, ey, 2, 4, '#ffe066');
+            px(ex, ey + 5, 2, 1, '#ff4d6d');
           }
 
           // Fumetto "BAU!" / "WOOF!" mentre si inseguono abbaiando!
@@ -2888,6 +3047,51 @@
               );
             }
           }
+        }
+      }
+
+      // Disegno della gattina calico (caduta dall'albero -> miagolio davanti al camino -> dorme sotto al camino!)
+      function drawCat(t) {
+        if (cat.state === 'hidden' || cat.state === 'tree_shake') return;
+
+        let img = sprites.cat.meow;
+        let dy = 0;
+        if (cat.state === 'falling') {
+          img = sprites.cat.jump;
+          // Ombra a terra che si avvicina mentre la gattina atterra davanti al camino
+          const p = Math.min(1, cat.timer / 0.78);
+          const shW = Math.round(10 + p * 10);
+          ctx.fillStyle = `rgba(24, 10, 8, ${(0.18 + p * 0.22).toFixed(2)})`;
+          ctx.fillRect(Math.floor(cat.x + 12 - shW / 2), 233, shW, 3);
+        } else if (cat.state === 'meow') {
+          img = sprites.cat.meow;
+          dy = Math.sin(t * 9) > 0.4 ? -1 : 0;
+          ctx.fillStyle = 'rgba(24, 10, 8, 0.36)';
+          ctx.fillRect(Math.floor(cat.x + 3), 232, 18, 3);
+        } else {
+          const br = Math.floor(t * 1.1) % 2;
+          img = br === 0 ? sprites.cat.sleep1 : sprites.cat.sleep2;
+          ctx.fillStyle = 'rgba(24, 10, 8, 0.36)';
+          ctx.fillRect(Math.floor(cat.x + 2), 232, 20, 3);
+        }
+
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, Math.round(cat.x), Math.round(cat.y + dy), cat.w, cat.h);
+        }
+
+        if (cat.state === 'meow') {
+          // Fumetto "MIAO!" proprio sopra la gattina davanti alle fiamme del camino!
+          drawTextBubble(cat.x + 12, cat.y - 2 + dy, 'MIAO!', { bg: '#fff4fa', fg: '#c9186a' });
+        } else if (cat.state === 'sleeping') {
+          // Piccole "z" soffici mentre dorme al calduccio sotto al camino!
+          const zp = (t * 0.5 + 0.25) % 1;
+          const zx = Math.floor(cat.x + 17 + Math.sin(t * 2.2) * 2);
+          const zy = Math.floor(cat.y + 4 - zp * 11);
+          ctx.globalAlpha = Math.max(0.15, 1 - zp);
+          px(zx, zy, 3, 1, '#ffe6f4');
+          px(zx + 1, zy + 1, 1, 1, '#ffe6f4');
+          px(zx, zy + 2, 3, 1, '#ffe6f4');
+          ctx.globalAlpha = 1;
         }
       }
 
@@ -2921,7 +3125,8 @@
 
         const activeSkit = friends.skit.kind;
         const skitT = friends.skit.time;
-        const dogsChasing = ((dogs.state === 'chase' || dogs.state === 'approach') && !activeSkit);
+        const catLoveActive = (cat.state === 'meow');
+        const dogsChasing = ((dogs.state === 'chase' || dogs.state === 'approach') && !activeSkit && !catLoveActive);
         const dogLookX = (dogs.white.x + dogs.white.w * 0.5 + dogs.brown.x + dogs.brown.w * 0.5) * 0.5;
         const dogLookY = (dogs.white.y + dogs.white.h * 0.5 + dogs.brown.y + dogs.brown.h * 0.5) * 0.5;
         const eleonoraStandsNow = girlsStanding || activeSkit === 'eleonora_scream';
@@ -2940,7 +3145,10 @@
         let p1Img = eleonoraStandsNow ? sprites.p1.standIdle : sprites.p1.idle;
         let p1OffsetX = 0;
         let p1Bounce = 0;
-        if (activeSkit === 'eleonora_scream') {
+        if (catLoveActive) {
+          p1Img = eleonoraStandsNow ? sprites.p1.standHeartEyes : sprites.p1.sitHeartEyes;
+          p1Bounce = Math.sin(t * 4.2) > 0.55 ? -1 : 0;
+        } else if (activeSkit === 'eleonora_scream') {
           p1Img = sprites.p1.standScream;
           p1Bounce = Math.floor(t * 10) % 2 === 0 ? -1 : 0;
         } else if (dogsChasing) {
@@ -2995,7 +3203,10 @@
         let nicoleBehindFranci = false;
         let nicolePokingBehind = false;
 
-        if (activeSkit === 'eleonora_scream') {
+        if (catLoveActive) {
+          p2Img = girlsStanding ? sprites.p2.standHeartEyes : sprites.p2.sitHeartEyes;
+          p2Bounce = Math.sin(t * 4.2 + 0.8) > 0.55 ? -1 : 0;
+        } else if (activeSkit === 'eleonora_scream') {
           p2Img = girlsStanding ? sprites.p2.standCoverEars : sprites.p2.sitCoverEars;
           p2Bounce = Math.floor(t * 5.0) % 2 === 0 ? -1 : 0;
         } else if (dogsChasing) {
@@ -3075,7 +3286,10 @@
         let p3Img = girlsStanding ? sprites.p3.standIdle : sprites.p3.idle;
         let p3OffsetX = 0;
         let p3Bounce = 0;
-        if (activeSkit === 'eleonora_scream') {
+        if (catLoveActive) {
+          p3Img = girlsStanding ? sprites.p3.standHeartEyes : sprites.p3.sitHeartEyes;
+          p3Bounce = Math.sin(t * 4.2 + 1.6) > 0.55 ? -1 : 0;
+        } else if (activeSkit === 'eleonora_scream') {
           p3Img = girlsStanding ? sprites.p3.standCoverEars : sprites.p3.sitCoverEars;
           p3Bounce = Math.floor(t * 5.0 + 1) % 2 === 0 ? -1 : 0;
         } else if (dogsChasing) {
@@ -3118,7 +3332,10 @@
         let frImg = sprites.babbo.sitIdle;
         let frBounce = 0;
         if (isFourSeated) {
-          if (activeSkit === 'franci_poke') {
+          if (catLoveActive) {
+            frImg = sprites.babbo.sitHeartEyes;
+            frBounce = Math.sin(t * 4.2 + 2.2) > 0.55 ? -1 : 0;
+          } else if (activeSkit === 'franci_poke') {
             // Braccia conserte strette sul petto e urletto buffo!
             frImg = sprites.babbo.sitCrossedScream;
             frBounce = Math.floor(t * 9) % 2 === 0 ? -1 : 0;
@@ -3237,7 +3454,19 @@
         const bubY3 = charBaseY + (girlsStanding ? 10 : 8) + p3Bounce;
         const bubYFr = charBaseY + frBounce;
 
-        if (activeSkit === 'franci_poke') {
+        if (catLoveActive) {
+          // Nicole, Eleonora e Franci dicono "VITA" ♥ mentre Dalila dice "PUTTANA" ♥, tutti con gli occhi a cuore!
+          if (isFourSeated) {
+            drawTextBubble(p2Cx, bubY2 + 6, 'VITA', { boxX: Math.max(20, p2Cx - 12), bg: '#ffe6f3', fg: '#c9186a', heart: true });
+            drawTextBubble(p1Cx, bubY1 - 2, 'VITA', { boxX: p1Cx - 5, bg: '#ffe6f3', fg: '#c9186a', heart: true });
+            drawTextBubble(frCx, bubYFr - 2, 'VITA', { boxX: frCx + 6, bg: '#ffe6f3', fg: '#c9186a', heart: true });
+            drawTextBubble(p3Cx, bubY3 + 6, 'PUTTANA', { boxX: Math.min(W - 24, p3Cx + 18), bg: '#ffe6f3', fg: '#c9186a', heart: true });
+          } else {
+            drawTextBubble(p2Cx, bubY2 + 3, 'VITA', { boxX: Math.max(22, p2Cx - 14), bg: '#ffe6f3', fg: '#c9186a', heart: true });
+            drawTextBubble(p1Cx, bubY1 - 1, 'VITA', { boxX: p1Cx, bg: '#ffe6f3', fg: '#c9186a', heart: true });
+            drawTextBubble(p3Cx, bubY3 + 3, 'PUTTANA', { boxX: Math.min(W - 24, p3Cx + 18), bg: '#ffe6f3', fg: '#c9186a', heart: true });
+          }
+        } else if (activeSkit === 'franci_poke') {
           // Fumetti ben separati: "HA!!" di Nicole proprio sopra la sua testa, e "AIIH!" PIÙ GRANDE (2x) di Franci sopra a Nicole!
           drawSpeechBubble(p1Cx - 6, bubY1 + 2, 'laugh', t);
           drawSpeechBubble(p3Cx + 6, bubY3 + 2, 'laugh', t);
@@ -3722,6 +3951,89 @@
           }
         }
 
+        // Aggiorna timer sveglia dei cani quando il gatto miagola!
+        if (dogs.awakeTimer > 0) dogs.awakeTimer = Math.max(0, dogs.awakeTimer - dt);
+
+        // Aggiorna la gattina nell'albero (4s scuotimento -> caduta davanti al camino -> miagolio & cuori -> sonno sotto al camino!)
+        for (let i = cat.leaves.length - 1; i >= 0; i--) {
+          const lf = cat.leaves[i];
+          lf.x += lf.vx * dt;
+          lf.y += lf.vy * dt;
+          lf.vy += 26 * dt;
+          lf.life -= dt;
+          if (lf.life <= 0 || lf.y > 236) cat.leaves.splice(i, 1);
+        }
+        if (cat.state === 'tree_shake') {
+          cat.timer += dt;
+          cat.rustleTimer -= dt;
+          if (cat.rustleTimer <= 0) {
+            cat.rustleTimer = 0.42;
+            playTreeRustleSfx();
+          }
+          cat.leafTimer -= dt;
+          if (cat.leafTimer <= 0) {
+            cat.leafTimer = 0.14;
+            cat.leaves.push({
+              x: 18 + Math.random() * 40,
+              y: 120 + Math.random() * 75,
+              vx: (Math.random() - 0.5) * 24,
+              vy: 6 + Math.random() * 14,
+              life: 1.1,
+              maxLife: 1.1,
+              c: Math.random() < 0.5 ? '#2ea352' : '#4cd16c',
+            });
+          }
+          if (cat.timer >= cat.shakeDur) {
+            cat.state = 'falling';
+            cat.timer = 0;
+            cat.x = 48;
+            cat.y = 162;
+            playTreeRustleSfx();
+            spawnTouchEffect(56, 166, 'tree');
+            showToast('Esce un gattino dall\'albero!');
+          }
+        } else if (cat.state === 'falling') {
+          cat.timer += dt;
+          const p = Math.min(1, cat.timer / 0.78);
+          // Arco parabolico morbido dall'albero (48, 162) fino davanti al camino (96, 212)!
+          cat.x = 48 + (96 - 48) * p;
+          cat.y = 162 + (212 - 162) * p - Math.sin(p * Math.PI) * 26;
+          if (p >= 1) {
+            cat.state = 'meow';
+            cat.timer = 0;
+            cat.secondMeowDone = false;
+            cat.x = 96;
+            cat.y = 212;
+            // Svuota eventuale scenetta precedente così tutti guardano la gattina con gli occhi a cuore!
+            friends.skit.kind = null;
+            friends.skit.time = 0;
+            friends.skit.duration = 0;
+            // Svegliamo Aaron & Thomas facendo alzare la testa!
+            dogs.awakeTimer = 4.5;
+            playStepSfx();
+            playCatMeowSfx();
+            spawnTouchEffect(108, 224, 'heart');
+            spawnPop(73, 244, 'heart');
+            spawnPop(108, 238, 'heart');
+            spawnPop(143, 244, 'heart');
+            showToast('MIAO! "VITA!" — Dalila: "PUTTANA!" ♥');
+          }
+        } else if (cat.state === 'meow') {
+          cat.timer += dt;
+          if (!cat.secondMeowDone && cat.timer >= 1.65) {
+            cat.secondMeowDone = true;
+            playCatMeowSfx();
+            spawnPop(108, 214, 'heart');
+          }
+          if (cat.timer >= 4.2) {
+            cat.state = 'sleeping';
+            cat.timer = 0;
+            cat.x = 96;
+            cat.y = 214;
+            showToast('La gattina si è addormentata sotto al camino ♥');
+          }
+        }
+
         // Aggiorna Aaron (bianco grande) e Thomas (marrone piccolo)!
         if (dogs.state === 'approach') {
           // Il cagnolino cliccato mentre riposa corre dritto verso l'altro per farlo ripartire (senza tornare all'albero!)
@@ -3925,6 +4237,7 @@
         drawChristmasTree(t);
         drawSmashieRug(fireIntensity);
         drawDogs(t, 'back');
+        drawCat(t);
         drawBabbo(t);
         drawFriendsOnRug(t);
         drawSantaSack(t);
@@ -3933,6 +4246,7 @@
         drawCozyForegroundDetails();
         updateAndDrawEnvelopeSitters(dt, t);
         updateAndDrawIntroSnow(dt, t);
+        updateAndDrawStellaWindow(dt, t);
 
         requestAnimationFrame(render);
       }
@@ -4138,8 +4452,38 @@
           return;
         }
 
-        // Tocco sull'albero di Natale (arpeggio magico + stelline!)
+        // Tocco sulla gattina addormentata sotto al camino -> tenero miagolio + cuoricini!
+        if (cat.state === 'sleeping' && x >= cat.x - 4 && x <= cat.x + cat.w + 4 && y >= cat.y - 4 && y <= cat.y + cat.h + 4) {
+          cat.state = 'meow';
+          cat.timer = 0;
+          cat.secondMeowDone = true;
+          cat.y = 212;
+          friends.skit.kind = null;
+          dogs.awakeTimer = 4.2;
+          spawnTouchEffect(cat.x + 12, cat.y + 10, 'heart');
+          playCatMeowSfx();
+          showToast('MIAO! "VITA!" — Dalila: "PUTTANA!" ♥');
+          return;
+        }
+
+        // Tocco sull'albero di Natale:
+        // Se la gattina è ancora nascosta dentro, si scuote per 4 secondi e salta fuori davanti al camino!
         if (x >= 6 && x <= 72 && y >= 90 && y <= 236) {
+          if (cat.state === 'hidden') {
+            cat.state = 'tree_shake';
+            cat.timer = 0;
+            cat.rustleTimer = 0.05;
+            cat.leafTimer = 0.05;
+            spawnTouchEffect(x, y, 'tree');
+            playTreeRustleSfx();
+            showToast("L'albero si sta scuotendo...");
+            return;
+          }
+          if (cat.state === 'tree_shake') {
+            spawnTouchEffect(x, y, 'tree');
+            playTreeRustleSfx();
+            return;
+          }
           state.treeMode = (state.treeMode + 1) % 3;
           spawnTouchEffect(x, y, 'tree');
           playTreeSparkleSfx();
@@ -4148,12 +4492,12 @@
           return;
         }
 
-        // Tocco sulla finestra (campanellino invernale + sbuffo di neve!)
+        // Tocco sulla finestra -> zoom sulla finestra e dopo 1.5s passa la stella cadente di Stella!
         if (x >= 146 && x <= 212 && y >= 72 && y <= 174) {
           state.snowHeavy = !state.snowHeavy;
           spawnTouchEffect(x, y, 'snow');
           playSnowChimeSfx();
-          showToast(state.snowHeavy ? 'Nevicata intensa!' : 'Neve soffice');
+          openStellaWindow();
           return;
         }
 
@@ -5199,6 +5543,70 @@
         osc.start(now); osc.stop(now + 0.04);
       }
 
+      function playTreeRustleSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const len = Math.floor(audioCtx.sampleRate * 0.24);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const envShape = Math.sin((i / len) * Math.PI);
+          d[i] = (Math.random() * 2 - 1) * envShape;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1250 + Math.random() * 450, now);
+        bp.Q.value = 1.4;
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.11, now + 0.04);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        src.connect(bp); bp.connect(env); env.connect(fxGain);
+        src.start(now); src.stop(now + 0.25);
+      }
+
+      function playCatMeowSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        // Miagolio dolce e realistico ("mi-aaa-oo") con formante vocale!
+        const o1 = audioCtx.createOscillator();
+        const o2 = audioCtx.createOscillator();
+        const filt = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+        const g2 = audioCtx.createGain();
+        o1.type = 'triangle';
+        o2.type = 'sawtooth';
+        g2.gain.value = 0.25;
+
+        o1.frequency.setValueAtTime(640, now);
+        o1.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+        o1.frequency.exponentialRampToValueAtTime(860, now + 0.34);
+        o1.frequency.exponentialRampToValueAtTime(540, now + 0.56);
+
+        o2.frequency.setValueAtTime(640, now);
+        o2.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+        o2.frequency.exponentialRampToValueAtTime(860, now + 0.34);
+        o2.frequency.exponentialRampToValueAtTime(540, now + 0.56);
+
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(1400, now);
+        filt.frequency.linearRampToValueAtTime(2100, now + 0.18);
+        filt.frequency.linearRampToValueAtTime(1150, now + 0.56);
+        filt.Q.value = 2.4;
+
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.16, now + 0.06);
+        env.gain.setValueAtTime(0.14, now + 0.34);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+        o1.connect(filt); o2.connect(g2); g2.connect(filt);
+        filt.connect(env); env.connect(fxGain);
+        o1.start(now); o2.start(now);
+        o1.stop(now + 0.60); o2.stop(now + 0.60);
+      }
+
       function playNeonClickSfx() {
         if (!audioOn || !audioCtx || !fxGain) return;
         const now = audioCtx.currentTime;
@@ -5260,6 +5668,25 @@
           env.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
           osc.connect(env); env.connect(fxGain);
           osc.start(t0); osc.stop(t0 + 0.34);
+        });
+      }
+
+      function playShootingStarSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        // Scintillio magico ascendente-cadente da stella cadente!
+        const notes = [N.E5, N.G5, N.B5, N.C6, N.E5 * 2, N.G5 * 2, N.C6, N.G5];
+        notes.forEach((f, i) => {
+          const t0 = now + i * 0.075;
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, t0);
+          env.gain.setValueAtTime(0.001, t0);
+          env.gain.linearRampToValueAtTime(0.085, t0 + 0.015);
+          env.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+          osc.connect(env); env.connect(fxGain);
+          osc.start(t0); osc.stop(t0 + 0.45);
         });
       }
 
@@ -5675,6 +6102,11 @@
       const photoModal = document.getElementById('photoModal');
       const photoModalImg = document.getElementById('photoModalImg');
       const photoModalTitle = document.getElementById('photoModalTitle');
+      const stellaModal = document.getElementById('stellaModal');
+      const stellaComment = document.getElementById('stellaComment');
+      const stellaCanvas = document.getElementById('stellaCanvas');
+      const stellaCtx = stellaCanvas ? stellaCanvas.getContext('2d') : null;
+      if (stellaCtx) stellaCtx.imageSmoothingEnabled = false;
       const vinylModal = document.getElementById('vinylModal');
       const vinylBox = document.getElementById('vinylBox');
       const vinylClose = document.getElementById('vinylClose');
@@ -5690,6 +6122,201 @@
       let pendingModalPointerId = null;
       let vinylModalUnlockAt = 0;
       let photoModalUnlockAt = 0;
+      let stellaModalUnlockAt = 0;
+
+      // Stato della finestra zoommata + stella cadente di Stella!
+      const stellaScene = {
+        active: false,
+        elapsed: 0,
+        starStarted: false,
+        sparks: [],
+        flakes: Array.from({ length: 48 }, () => ({
+          x: Math.random() * 164 + 8,
+          y: Math.random() * 240 + 8,
+          speed: 14 + Math.random() * 18,
+          amp: 2 + Math.random() * 4,
+          phase: Math.random() * Math.PI * 2,
+          size: Math.random() < 0.3 ? 2 : 1,
+        })),
+        bgStars: Array.from({ length: 28 }, (_, i) => ({
+          x: 12 + ((i * 37 + 13) % 156),
+          y: 12 + ((i * 23 + 7) % 132),
+          phase: i * 0.9,
+          speed: 1.8 + (i % 4) * 0.7,
+        })),
+      };
+
+      function openStellaWindow() {
+        if (!stellaModal) return;
+        stellaScene.active = true;
+        stellaScene.elapsed = 0;
+        stellaScene.starStarted = false;
+        stellaScene.sparks = [];
+        stellaModalUnlockAt = performance.now() + 500;
+        pendingModalPointerId = lastPointerDownId;
+        if (stellaComment) stellaComment.classList.remove('show');
+        phoneFrame.classList.add('window-zoomed');
+        stellaModal.classList.add('visible');
+      }
+
+      function closeStellaWindow() {
+        if (!stellaModal) return;
+        stellaScene.active = false;
+        if (stellaComment) stellaComment.classList.remove('show');
+        stellaModal.classList.remove('visible');
+        phoneFrame.classList.remove('window-zoomed');
+      }
+
+      function updateAndDrawStellaWindow(dt, t) {
+        if (!stellaScene.active || !stellaCtx) return;
+        stellaScene.elapsed += dt;
+        const el = stellaScene.elapsed;
+        const SW = 180, SH = 256;
+
+        // A 1.5s esatti parte la stella cadente di Stella + commento in alto "Oddio ma è Stella!!"
+        if (!stellaScene.starStarted && el >= 1.5) {
+          stellaScene.starStarted = true;
+          playShootingStarSfx();
+          if (stellaComment) stellaComment.classList.add('show');
+        }
+        // Richiusura automatica dolce dopo il passaggio della stella (~5.8s)
+        if (el >= 5.8) {
+          closeStellaWindow();
+          return;
+        }
+
+        function spx(x, y, w, h, c) {
+          stellaCtx.fillStyle = c;
+          stellaCtx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+        }
+
+        // 1) Cielo notturno invernale pixelato
+        spx(0, 0, SW, 64, '#081026');
+        spx(0, 64, SW, 62, '#0e1b3b');
+        spx(0, 126, SW, 66, '#172a54');
+        spx(0, 192, SW, 64, '#233c6e');
+
+        // Stelle notturne scintillanti
+        for (const st of stellaScene.bgStars) {
+          const br = 0.45 + 0.55 * Math.sin(t * st.speed + st.phase);
+          spx(st.x, st.y, 2, 2, br > 0.78 ? '#ffffff' : br > 0.48 ? '#b9d4ff' : '#5f7eb5');
+        }
+
+        // Falce di luna crescente in alto a destra
+        const mx = 132, my = 22;
+        spx(mx + 4, my, 10, 2, '#fff6c7');
+        spx(mx + 2, my + 2, 14, 2, '#fff6c7');
+        spx(mx, my + 4, 16, 10, '#ffe994');
+        spx(mx + 2, my + 14, 14, 2, '#ffe994');
+        spx(mx + 4, my + 16, 10, 2, '#ffd966');
+        spx(mx + 7, my + 2, 10, 12, '#081026');
+        spx(mx + 9, my + 4, 8, 8, '#081026');
+
+        // 2) STELLA CADENTE DI STELLA (parte esattamente a 1.5s e attraversa il cielo in 2.7s!)
+        const starDur = 2.7;
+        if (el >= 1.5 && el <= 1.5 + starDur + 0.7) {
+          const p = (el - 1.5) / starDur;
+          const sx = 196 + (-62 - 196) * p;
+          const sy = 24 + (116 - 24) * p - Math.sin(Math.min(1, p) * Math.PI) * 10;
+
+          if (p <= 1.05) {
+            // Genera scintille dorate/rosa lungo la scia!
+            for (let k = 0; k < 2; k++) {
+              stellaScene.sparks.push({
+                x: sx + 26 + (Math.random() - 0.5) * 14,
+                y: sy + 20 + (Math.random() - 0.5) * 12,
+                vx: 14 + Math.random() * 18,
+                vy: -8 + (Math.random() - 0.5) * 12,
+                life: 0.45 + Math.random() * 0.45,
+                maxLife: 0.9,
+                c: Math.random() < 0.6 ? '#ffe875' : (Math.random() < 0.5 ? '#ffffff' : '#ff8cd0'),
+                sz: Math.random() < 0.4 ? 2 : 1,
+              });
+            }
+
+            // Scia luminosa cometa dietro la stella cadente!
+            for (let i = 1; i <= 14; i++) {
+              const frac = i / 14;
+              const tx = sx + 28 + i * 5.2;
+              const ty = sy + 20 - i * 1.9;
+              const thick = Math.max(2, Math.round((1 - frac) * 14));
+              stellaCtx.globalAlpha = Math.max(0.05, (1 - frac) * 0.52);
+              spx(tx, ty - thick / 2, 6, thick, i < 5 ? '#fff8cc' : i < 10 ? '#ffd84d' : '#ff7ac8');
+            }
+            stellaCtx.globalAlpha = 1;
+          }
+
+          // Particelle scintillanti della scia
+          for (let i = stellaScene.sparks.length - 1; i >= 0; i--) {
+            const sp = stellaScene.sparks[i];
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.life -= dt;
+            if (sp.life <= 0) {
+              stellaScene.sparks.splice(i, 1);
+            } else {
+              stellaCtx.globalAlpha = Math.max(0.15, sp.life / sp.maxLife);
+              spx(sp.x, sp.y, sp.sz, sp.sz, sp.c);
+            }
+          }
+          stellaCtx.globalAlpha = 1;
+
+          // Sprite della stella cadente con la faccia di Stella!
+          if (p <= 1.05 && sprites.extra.stellaStar.complete && sprites.extra.stellaStar.naturalWidth > 0) {
+            // Alone dorato attorno alla stella cadente
+            const sg = stellaCtx.createRadialGradient(sx + 25, sy + 24, 6, sx + 25, sy + 24, 34);
+            sg.addColorStop(0, 'rgba(255, 232, 110, 0.55)');
+            sg.addColorStop(1, 'rgba(255, 210, 70, 0)');
+            stellaCtx.fillStyle = sg;
+            stellaCtx.fillRect(sx - 10, sy - 10, 72, 72);
+            stellaCtx.drawImage(sprites.extra.stellaStar, Math.round(sx), Math.round(sy), 50, 48);
+          }
+        }
+
+        // 3) Colline e abeti innevati in basso (stesso paesaggio della finestra!)
+        for (let i = 0; i < SW; i++) {
+          const h1 = Math.round(Math.sin(i * 0.032 + 0.5) * 10 + 48);
+          spx(i, SH - h1, 1, h1, '#8ba9cc');
+          const h2 = Math.round(Math.cos(i * 0.045) * 8 + 30);
+          spx(i, SH - h2, 1, h2, '#d3e5f7');
+        }
+        const pines = [
+          { x: 34, y: 186, s: 2.2 },
+          { x: 74, y: 196, s: 1.9 },
+          { x: 138, y: 180, s: 2.4 },
+        ];
+        for (const p of pines) {
+          spx(p.x - 1, p.y, 4, 30, '#13263d');
+          for (let r = 0; r < 18; r++) {
+            const rw = Math.max(2, Math.floor((r * 0.95 + 1.5) * p.s * 0.55));
+            spx(p.x - rw + 1, p.y + r * 1.4, rw * 2, 2, r % 3 === 0 ? '#c4dbf2' : '#18334f');
+          }
+        }
+
+        // 4) Neve che cade fuori dalla finestra
+        for (const f of stellaScene.flakes) {
+          f.y += f.speed * dt;
+          if (f.y > SH - 6) {
+            f.y = 4;
+            f.x = 8 + Math.random() * 164;
+          }
+          const fx = Math.floor(f.x + Math.sin(t * 1.5 + f.phase) * f.amp);
+          spx(fx, f.y, f.size * 2, f.size * 2, '#ffffff');
+        }
+
+        // 5) Cornice di legno & tende rosse della finestra (traversa bassa così il cielo sopra lascia vedere bene Stella!)
+        spx(0, 0, SW, 7, '#5c311b'); spx(0, 7, SW, 2, '#3a1d0e');
+        spx(0, SH - 10, SW, 10, '#6e3c22'); spx(0, SH - 10, SW, 2, '#995c38');
+        spx(0, 0, 7, SH, '#5c311b'); spx(SW - 7, 0, 7, SH, '#5c311b');
+        // Montante verticale sottile e traversa bassa in legno
+        spx(SW / 2 - 2, 7, 4, SH - 17, 'rgba(92, 49, 27, 0.55)');
+        spx(7, 166, SW - 14, 5, '#5c311b'); spx(7, 166, SW - 14, 1, '#8c5130');
+        // Neve accumulata sul davanzale
+        spx(7, SH - 14, SW - 14, 4, '#e6f1fc'); spx(16, SH - 16, 48, 2, '#ffffff'); spx(106, SH - 16, 52, 2, '#ffffff');
+        // Tende natalizie rosse sui lati
+        spx(0, 0, 14, 155, '#8a1b2b'); spx(12, 0, 3, 150, '#b5283d');
+        spx(SW - 14, 0, 14, 155, '#8a1b2b'); spx(SW - 15, 0, 3, 150, '#b5283d');
+      }
 
       window.addEventListener('pointerup', (e) => {
         if (pendingModalPointerId !== null && e.pointerId === pendingModalPointerId) {
@@ -5700,6 +6327,9 @@
           if (vinylModal && vinylModal.classList.contains('visible')) {
             vinylModalUnlockAt = performance.now() + 340;
           }
+          if (stellaModal && stellaModal.classList.contains('visible')) {
+            stellaModalUnlockAt = performance.now() + 340;
+          }
         }
       }, true);
       window.addEventListener('pointercancel', (e) => {
@@ -5707,6 +6337,7 @@
           pendingModalPointerId = null;
           photoModalUnlockAt = performance.now() + 340;
           vinylModalUnlockAt = performance.now() + 340;
+          stellaModalUnlockAt = performance.now() + 340;
         }
       }, true);
 
@@ -5794,10 +6425,18 @@
           photoModal.classList.remove('visible');
         });
       }
+      if (stellaModal) {
+        stellaModal.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (pendingModalPointerId !== null || performance.now() < stellaModalUnlockAt) return;
+          closeStellaWindow();
+        });
+      }
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (photoModal) photoModal.classList.remove('visible');
           if (vinylModal) vinylModal.classList.remove('visible');
+          if (stellaScene.active) closeStellaWindow();
         }
       });
 
