@@ -1,0 +1,43 @@
+{ "frames": {
+   "persona_3 0.ase": {
+    "frame": { "x": 0, "y": 0, "w": 46, "h": 61 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 46, "h": 61 },
+    "sourceSize": { "w": 46, "h": 61 },
+    "duration": 100
+   },
+   "persona_3 1.ase": {
+    "frame": { "x": 46, "y": 0, "w": 46, "h": 61 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 46, "h": 61 },
+    "sourceSize": { "w": 46, "h": 61 },
+    "duration": 100
+   },
+   "persona_3 2.ase": {
+    "frame": { "x": 92, "y": 0, "w": 46, "h": 61 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 46, "h": 61 },
+    "sourceSize": { "w": 46, "h": 61 },
+    "duration": 100
+   },
+   "persona_3 3.ase": {
+    "frame": { "x": 138, "y": 0, "w": 46, "h": 61 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 46, "h": 61 },
+    "sourceSize": { "w": 46, "h": 61 },
+    "duration": 100
+   }
+ },
+ "meta": {
+  "app": "https://github.com/LibreSprite/LibreSprite/",
+  "version": "1.3",
+  "image": "C:\\Users\\mgiur\\Desktop\\Personale\\Progetti AG\\Regali di natale\\Sprite\\Persona_3\\spritesheet.png",
+  "format": "RGBA8888",
+  "size": { "w": 184, "h": 61 },
+  "scale": "1"
+ }
+}
