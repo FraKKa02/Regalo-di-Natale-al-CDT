@@ -5685,8 +5685,12 @@
         });
       }
 
+      let vinylModalOpenedAt = 0;
+      let photoModalOpenedAt = 0;
+
       function openVinylModal() {
         if (!vinylModal) return;
+        vinylModalOpenedAt = performance.now();
         updateVinylUI();
         vinylModal.classList.add('visible');
       }
@@ -5729,6 +5733,7 @@
 
       if (vinylModal) {
         vinylModal.addEventListener('click', (e) => {
+          if (performance.now() - vinylModalOpenedAt < 450) return;
           if (e.target === vinylModal) vinylModal.classList.remove('visible');
         });
         vinylModal.querySelectorAll('[data-track]').forEach((btn) => {
@@ -5747,6 +5752,7 @@
 
       function openPhotoModal(src, title) {
         if (!photoModal) return;
+        photoModalOpenedAt = performance.now();
         photoModalImg.src = src;
         photoModalImg.alt = title;
         photoModalTitle.textContent = title;
@@ -5757,6 +5763,8 @@
       if (photoModal) {
         photoModal.addEventListener('click', (e) => {
           e.stopPropagation();
+          // Ignora il "click fantasma" generato dal telefono subito dopo pointerdown!
+          if (performance.now() - photoModalOpenedAt < 450) return;
           photoModal.classList.remove('visible');
         });
       }
