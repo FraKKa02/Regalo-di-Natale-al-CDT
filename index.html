@@ -1527,16 +1527,22 @@
         snowflakes.push(f);
       }
 
-      // Faville del camino
+      // Faville e braci calde del camino
       const sparks = [];
       function spawnSpark(burst = false) {
+        const life = (burst ? 0.85 : 0.75) + rng() * 0.95;
         sparks.push({
-          x: 94 + rng() * 28,
-          y: 205 - rng() * 10,
-          vx: (rng() - 0.5) * (burst ? 18 : 8),
-          vy: -(16 + rng() * (burst ? 28 : 16)),
-          life: 0.5 + rng() * 0.9,
-          maxLife: 0.5 + rng() * 0.9,
+          x: 92 + rng() * 32,
+          y: 210 - rng() * 12,
+          vx: (rng() - 0.5) * (burst ? 20 : 9),
+          vy: -(14 + rng() * (burst ? 26 : 16)),
+          swayAmp: 5 + rng() * 9,
+          swayFreq: 3.5 + rng() * 3.5,
+          phase: rng() * Math.PI * 2,
+          size: rng() < (burst ? 0.42 : 0.28) ? 2 : 1,
+          age: 0,
+          life,
+          maxLife: life,
         });
       }
 
@@ -2304,12 +2310,30 @@
           if (hWht > 0) px(colX, 211 - hWht, 2, hWht, '#fff8cf');
         }
 
-        // Faville che salgono
+        // Faville e braci luminescenti che salgono ondeggiando dal fuoco
         for (const sp of sparks) {
-          const alpha = Math.max(0, sp.life / sp.maxLife);
-          ctx.fillStyle = alpha > 0.5 ? '#ffe875' : '#ff6b1a';
-          ctx.fillRect(Math.floor(sp.x), Math.floor(sp.y), 1, 1);
+          const alpha = Math.max(0, Math.min(1, sp.life / sp.maxLife));
+          const sx = Math.floor(sp.x);
+          const sy = Math.floor(sp.y);
+          const col =
+            alpha > 0.78 ? '#fff8c4' :
+            alpha > 0.50 ? '#ffd438' :
+            alpha > 0.25 ? '#ff7318' : '#c92814';
+          // Piccolo alone caldo attorno alle faville più luminose
+          if (alpha > 0.35) {
+            ctx.globalAlpha = alpha * 0.28;
+            ctx.fillStyle = alpha > 0.65 ? '#ffae33' : '#ff5514';
+            ctx.fillRect(sx - 1, sy - 1, sp.size + 2, sp.size + 2);
+          }
+          ctx.globalAlpha = Math.min(1, alpha * 1.25);
+          ctx.fillStyle = col;
+          ctx.fillRect(sx, sy, sp.size, sp.size);
+          if (sp.size === 2 && alpha > 0.65) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(sx, sy, 1, 1);
+          }
         }
+        ctx.globalAlpha = 1;
 
         // Base in pietra del camino (hearth)
         px(69, 219, 78, 8, '#544348');
@@ -2866,8 +2890,16 @@
 
         if (img && img.complete && img.naturalWidth > 0) {
           ctx.drawImage(img, Math.round(babbo.x + dx), Math.round(babbo.y + dy), 46, 68);
-          // Se Aaron & Thomas stanno correndo e Franci è girato di fronte, anche lui li segue con lo sguardo!
-          if ((dogs.state === 'chase' || dogs.state === 'approach') && (babbo.stage === 'walk_in' || babbo.stage === 'toss_sack' || babbo.stage === 'walk_to_group')) {
+          // Se la gattina sta miagolando e Franci è girato di fronte in piedi, anche lui fa gli occhi a cuore!
+          if (cat.state === 'meow' && (babbo.stage === 'walk_in' || babbo.stage === 'toss_sack' || babbo.stage === 'walk_to_group')) {
+            const bx = Math.round(babbo.x + dx);
+            const by = Math.round(babbo.y + dy);
+            [17, 26].forEach((ex) => {
+              px(bx + ex, by + 19, 1, 1, '#ffa8d0'); px(bx + ex + 2, by + 19, 1, 1, '#ff2268');
+              px(bx + ex, by + 20, 3, 1, '#ff2268');
+              px(bx + ex + 1, by + 21, 1, 1, '#c41044');
+            });
+          } else if ((dogs.state === 'chase' || dogs.state === 'approach') && (babbo.stage === 'walk_in' || babbo.stage === 'toss_sack' || babbo.stage === 'walk_to_group')) {
             const lookX = (dogs.white.x + dogs.brown.x) * 0.5 + 14;
             const lookY = (dogs.white.y + dogs.brown.y) * 0.5 + 10;
             drawGazeEyes(Math.round(babbo.x + dx), Math.round(babbo.y + dy), 17, 26, 19, lookX, lookY);
@@ -2890,7 +2922,9 @@
         }
 
         // Nuvoletta pulita sopra Franci
-        if (babbo.stage === 'turn_back' || babbo.stage === 'put_hat_beard' || babbo.stage === 'fetch_sack') {
+        if (cat.state === 'meow' && (babbo.stage === 'walk_in' || babbo.stage === 'toss_sack' || babbo.stage === 'walk_to_group')) {
+          drawTextBubble(babbo.x + 23, babbo.y + 4 + dy, 'VITA', { bg: '#ffe6f3', fg: '#c9186a', heart: true });
+        } else if (babbo.stage === 'turn_back' || babbo.stage === 'put_hat_beard' || babbo.stage === 'fetch_sack') {
           drawSpeechBubble(babbo.x + 23, babbo.y + 4, 'shh', t);
         } else if (babbo.stage === 'drag_sack') {
           drawTextBubble(babbo.x + 22, babbo.y + 4, 'UFF!', { bg: '#fff4cc', fg: '#c92244' });
@@ -4175,18 +4209,20 @@
           }
         }
 
-        // Genera e aggiorna faville del camino
-        sparkAccum += dt * (state.fireBoost > 0.1 ? 14 : 5);
+        // Genera e aggiorna faville e braci calde del camino
+        sparkAccum += dt * (state.fireBoost > 0.1 ? 22 : 8);
         while (sparkAccum >= 1) {
           sparkAccum -= 1;
           spawnSpark(state.fireBoost > 0.1);
         }
         for (let i = sparks.length - 1; i >= 0; i--) {
           const sp = sparks[i];
-          sp.x += sp.vx * dt;
+          sp.age += dt;
+          sp.x += (sp.vx + Math.sin(sp.age * sp.swayFreq + sp.phase) * sp.swayAmp) * dt;
           sp.y += sp.vy * dt;
+          sp.vy -= 4 * dt; // leggero moto ascendente caldo
           sp.life -= dt;
-          if (sp.life <= 0 || sp.y < 176) {
+          if (sp.life <= 0 || sp.y < 168 || sp.x < 88 || sp.x > 128) {
             sparks.splice(i, 1);
           }
         }
