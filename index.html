@@ -988,6 +988,7 @@
           standCheerDog: loadSprite('Sprite/Persona_1/stand_cheer_dog.png'),
           sitHeartEyes: loadSprite('Sprite/Persona_1/sit_heart_eyes.png'),
           standHeartEyes: loadSprite('Sprite/Persona_1/stand_heart_eyes.png'),
+          standHoldCola: loadSprite('Sprite/Persona_1/stand_hold_cola.png'),
         },
         p2: {
           idle: loadSprite('Sprite/Persona_2/sit_idle.png'),
@@ -1008,6 +1009,7 @@
           standBehindPokeLaugh: loadSprite('Sprite/Persona_2/stand_behind_poke_laugh.png'),
           sitHeartEyes: loadSprite('Sprite/Persona_2/sit_heart_eyes.png'),
           standHeartEyes: loadSprite('Sprite/Persona_2/stand_heart_eyes.png'),
+          standHoldTea: loadSprite('Sprite/Persona_2/stand_hold_tea.png'),
         },
         p3: {
           idle: loadSprite('Sprite/Persona_3/sit_idle.png'),
@@ -1031,6 +1033,7 @@
           standCheerDog: loadSprite('Sprite/Persona_3/stand_cheer_dog.png'),
           sitHeartEyes: loadSprite('Sprite/Persona_3/sit_heart_eyes.png'),
           standHeartEyes: loadSprite('Sprite/Persona_3/stand_heart_eyes.png'),
+          standHoldGinseng: loadSprite('Sprite/Persona_3/stand_hold_ginseng.png'),
         },
         extra: {
           phoneHunk: loadSprite('Sprite/Extra/phone_hunk.png'),
@@ -1090,6 +1093,45 @@
           sleep1: loadSprite('Sprite/Gatto/sleep_1.png'),
           sleep2: loadSprite('Sprite/Gatto/sleep_2.png'),
         },
+        marco: {
+          fallButt:    loadSprite('Sprite/Marco/fall_butt.png'),
+          standSteady: loadSprite('Sprite/Marco/stand_steady.png'),
+          run1:        loadSprite('Sprite/Marco/run_1.png'),
+          run2:        loadSprite('Sprite/Marco/run_2.png'),
+          peekWave:    loadSprite('Sprite/Marco/peek_wave.png'),
+        },
+        drink: {
+          tray:    loadSprite('Sprite/Drink/tray.png'),
+          tea:     loadSprite('Sprite/Drink/tea_lemon.png'),
+          cola:    loadSprite('Sprite/Drink/coca_cola.png'),
+          ginseng: loadSprite('Sprite/Drink/ginseng.png'),
+        },
+      };
+
+      // Stato di Marco (cade dal camino spegnendo il fuoco -> 2 rimbalzi sul sedere col vassoio tremante -> consegna i 3 drink -> corsa sul muro attorno al camino -> esce a dx -> dopo 2s rientra solo col busto a salutare!)
+      const marco = {
+        stage: 'idle', // 'idle' | 'drop_chimney' | 'bounce_1' | 'bounce_2' | 'stand_steady' | 'deliver_nicole' | 'deliver_eleonora' | 'deliver_dalila' | 'wall_run' | 'exit_right' | 'wait_peek' | 'peek_wave' | 'peek_exit'
+        timer: 0,
+        x: 85,
+        y: 152,
+        facingRight: true,
+        rot: 0,
+        trayShake: 0,
+        hasTray: true,
+        onTray: { tea: true, cola: true, ginseng: true },
+        extinguished: false,
+        steadyDinged: false,
+        steadySpark: 0,
+        smoke: [],
+        speedLines: [],
+        relightTimer: 0,
+      };
+
+      // Stato dei 3 drink consegnati da Marco (tè al limone -> Nicole, Coca-Cola -> Eleonora, ginseng -> Dalila!)
+      const drinks = {
+        tea:     { delivered: false },
+        cola:    { delivered: false },
+        ginseng: { delivered: false },
       };
 
       // Stato della gattina nascosta nell'albero (si scuote 4s -> salta davanti al camino -> miagola -> dorme sotto al camino!)
@@ -1469,6 +1511,7 @@
         treeMode: 0,      // 0: scintillio caldo, 1: cascata, 2: festa
         snowHeavy: false, // neve normale / nevicata intensa
         fireBoost: 0,     // fiammata extra quando si tocca il camino
+        fireOut: false,   // spento quando cade Marco dal camino!
         hkHop: 0,         // saltello tenero Hello Kitty sul camino
         kuHop: 0,         // saltello dispettoso Kuromi sul camino
         ferrariRev: 0,    // sgasata VROOOM della piccola Ferrari!
@@ -2281,34 +2324,48 @@
         px(94, 211, 28, 5, '#3b1c12');
         px(96, 210, 24, 2, '#542a1b');
         px(99, 207, 18, 4, '#2e140c');
-        // Braci incandescenti tra i ceppi
-        const emberPulse = 0.7 + 0.3 * Math.sin(t * 7);
-        ctx.fillStyle = emberPulse > 0.85 ? '#ffaa22' : '#ff5514';
-        ctx.fillRect(98, 212, 6, 2);
-        ctx.fillRect(108, 211, 7, 2);
-        ctx.fillRect(102, 214, 12, 2);
+        // Braci incandescenti tra i ceppi (oppure ceppi fumanti se Marco ha appena spento il fuoco!)
+        if (!state.fireOut) {
+          const emberPulse = 0.7 + 0.3 * Math.sin(t * 7);
+          ctx.fillStyle = emberPulse > 0.85 ? '#ffaa22' : '#ff5514';
+          ctx.fillRect(98, 212, 6, 2);
+          ctx.fillRect(108, 211, 7, 2);
+          ctx.fillRect(102, 214, 12, 2);
 
-        // Fiamme pixelate danzanti (a strati rosso -> arancio -> giallo -> bianco)
-        const boost = 1 + state.fireBoost * 0.45;
-        const flameCols = 14;
-        for (let i = 0; i < flameCols; i++) {
-          const colX = 94 + i * 2;
-          const centerDist = Math.abs(i - 6.5) / 6.5;
-          const wave =
-            Math.sin(t * 9.5 + i * 1.1) * 3.2 +
-            Math.cos(t * 14.3 - i * 1.9) * 2.1;
-          const maxH = Math.max(4, (1 - centerDist * centerDist) * 24 * boost + wave);
+          // Fiamme pixelate danzanti (a strati rosso -> arancio -> giallo -> bianco)
+          const boost = 1 + state.fireBoost * 0.45;
+          const flameCols = 14;
+          for (let i = 0; i < flameCols; i++) {
+            const colX = 94 + i * 2;
+            const centerDist = Math.abs(i - 6.5) / 6.5;
+            const wave =
+              Math.sin(t * 9.5 + i * 1.1) * 3.2 +
+              Math.cos(t * 14.3 - i * 1.9) * 2.1;
+            const maxH = Math.max(4, (1 - centerDist * centerDist) * 24 * boost + wave);
 
-          const hRed = Math.floor(maxH);
-          const hOrg = Math.floor(maxH * 0.76);
-          const hYel = Math.floor(maxH * 0.5);
-          const hWht = Math.floor(maxH * 0.25);
+            const hRed = Math.floor(maxH);
+            const hOrg = Math.floor(maxH * 0.76);
+            const hYel = Math.floor(maxH * 0.5);
+            const hWht = Math.floor(maxH * 0.25);
 
-          if (hRed > 0) px(colX, 211 - hRed, 2, hRed, '#d93218');
-          if (hOrg > 0) px(colX, 211 - hOrg, 2, hOrg, '#ff7714');
-          if (hYel > 0) px(colX, 211 - hYel, 2, hYel, '#ffd438');
-          if (hWht > 0) px(colX, 211 - hWht, 2, hWht, '#fff8cf');
+            if (hRed > 0) px(colX, 211 - hRed, 2, hRed, '#d93218');
+            if (hOrg > 0) px(colX, 211 - hOrg, 2, hOrg, '#ff7714');
+            if (hYel > 0) px(colX, 211 - hYel, 2, hYel, '#ffd438');
+            if (hWht > 0) px(colX, 211 - hWht, 2, hWht, '#fff8cf');
+          }
+        } else {
+          // Cenere grigia + piccolo tizzone spento quando il fuoco è stato spento da Marco!
+          px(98, 212, 18, 2, '#4a4248');
+          px(102, 214, 10, 1, '#6e5e66');
         }
+
+        // Sbuffi di fumo grigio dal camino quando il fuoco si spegne!
+        for (const sm of marco.smoke) {
+          const a = Math.max(0, sm.life / sm.maxLife);
+          ctx.globalAlpha = a * 0.62;
+          px(sm.x - sm.r, sm.y - sm.r, sm.r * 2, sm.r * 2, sm.col);
+        }
+        ctx.globalAlpha = 1;
 
         // Faville e braci luminescenti che salgono ondeggiando dal fuoco
         for (const sp of sparks) {
@@ -3084,6 +3141,447 @@
         }
       }
 
+      function startMarcoScene() {
+        marco.stage = 'drop_chimney';
+        marco.timer = 0;
+        marco.x = 85;
+        marco.y = 148;
+        marco.facingRight = true;
+        marco.rot = 0;
+        marco.trayShake = 1.0;
+        marco.hasTray = true;
+        marco.onTray = { tea: true, cola: true, ginseng: true };
+        marco.extinguished = false;
+        marco.steadyDinged = false;
+        marco.steadySpark = 0;
+        marco.relightTimer = 0;
+        marco.speedLines = [];
+        playWhooshSfx();
+        showToast('WHOA!! Cade Marco dal camino!!');
+      }
+
+      function spawnChimneySmoke(count) {
+        for (let i = 0; i < count; i++) {
+          marco.smoke.push({
+            x: 92 + Math.random() * 32,
+            y: 204 - Math.random() * 14,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -(12 + Math.random() * 18),
+            r: 2 + Math.floor(Math.random() * 3),
+            life: 0.7 + Math.random() * 0.9,
+            maxLife: 1.6,
+            col: Math.random() < 0.5 ? '#b8b2bc' : '#7e7684',
+          });
+        }
+      }
+
+      function updateMarco(dt) {
+        // Aggiorna fumo camino spento e speedlines di Marco
+        if (state.fireOut && Math.random() < dt * 7) {
+          spawnChimneySmoke(1);
+        }
+        for (let i = marco.smoke.length - 1; i >= 0; i--) {
+          const sm = marco.smoke[i];
+          sm.x += sm.vx * dt;
+          sm.y += sm.vy * dt;
+          sm.life -= dt;
+          if (sm.life <= 0) marco.smoke.splice(i, 1);
+        }
+        for (let i = marco.speedLines.length - 1; i >= 0; i--) {
+          const sl = marco.speedLines[i];
+          sl.life -= dt;
+          if (sl.life <= 0) marco.speedLines.splice(i, 1);
+        }
+        if (marco.steadySpark > 0) marco.steadySpark = Math.max(0, marco.steadySpark - dt);
+
+        // Riaccensione dolce del camino dopo che Marco è definitivamente andato via
+        if (marco.stage === 'idle') {
+          if (state.fireOut && marco.relightTimer > 0) {
+            marco.relightTimer -= dt;
+            if (marco.relightTimer <= 0) {
+              state.fireOut = false;
+              state.fireBoost = 0.6;
+              for (let i = 0; i < 8; i++) spawnSpark(true);
+              playFirePopSfx();
+            }
+          }
+          return;
+        }
+
+        const isFourNow = (babbo.stage === 'sit_together' || babbo.stage === 'walk_to_group');
+        const nicoleTargetX = isFourNow ? 34 : 50;
+        const eleTargetX    = isFourNow ? 66 : 86;
+        const dalilaTargetX = isFourNow ? 132 : 124;
+
+        marco.timer += dt;
+
+        if (marco.stage === 'drop_chimney') {
+          const p = Math.min(1, marco.timer / 0.38);
+          marco.x = 85;
+          marco.y = 144 + (182 - 144) * (p * p);
+          marco.rot = 0;
+          marco.trayShake = 1.0;
+          if (!marco.extinguished && p >= 0.55) {
+            marco.extinguished = true;
+            state.fireOut = true;
+            sparks.length = 0;
+            spawnChimneySmoke(18);
+            playFireExtinguishSfx();
+            spawnTouchEffect(108, 206, 'snow');
+          }
+          if (p >= 1) {
+            marco.stage = 'bounce_1';
+            marco.timer = 0;
+            playButtBounceSfx(false);
+            spawnTouchEffect(108, 214, 'gold');
+          }
+        } else if (marco.stage === 'bounce_1') {
+          // 1° rimbalzo col sedere verso destra (evitando il gatto al centro!)
+          const p = Math.min(1, marco.timer / 0.48);
+          marco.x = 92 + (132 - 92) * p;
+          marco.y = 184 + (196 - 184) * p - Math.sin(p * Math.PI) * 30;
+          marco.facingRight = true;
+          marco.trayShake = 1.0;
+          if (p >= 1) {
+            marco.stage = 'bounce_2';
+            marco.timer = 0;
+            playButtBounceSfx(true);
+            spawnTouchEffect(154, 250, 'gold');
+          }
+        } else if (marco.stage === 'bounce_2') {
+          // 2° rimbalzo col sedere verso destra, vassoio e drink che tremano tantissimo!
+          const p = Math.min(1, marco.timer / 0.42);
+          marco.x = 132 + (152 - 132) * p;
+          marco.y = 196 + (198 - 196) * p - Math.sin(p * Math.PI) * 19;
+          marco.facingRight = true;
+          marco.trayShake = 1.0;
+          if (p >= 1) {
+            marco.stage = 'stand_steady';
+            marco.timer = 0;
+            marco.x = 152;
+            marco.y = 190;
+            playStepSfx();
+          }
+        } else if (marco.stage === 'stand_steady') {
+          // Marco si alza in piedi e VELOCEMENTE ferma il tremolio del vassoio e dei 3 drink!
+          const p = Math.min(1, marco.timer / 0.65);
+          marco.x = 152;
+          marco.y = 198 + (190 - 198) * Math.min(1, p * 4);
+          marco.trayShake = Math.max(0, 1 - marco.timer / 0.24);
+          if (!marco.steadyDinged && marco.trayShake <= 0.02) {
+            marco.steadyDinged = true;
+            marco.steadySpark = 0.55;
+            playTraySteadySfx();
+            spawnTouchEffect(marco.x + 36, marco.y + 18, 'gold');
+          }
+          if (p >= 1) {
+            marco.stage = 'deliver_nicole';
+            marco.timer = 0;
+            marco.startX = marco.x;
+            marco.startY = marco.y;
+            playWhooshSfx();
+            showToast('Marco serve tè al limone, Coca-Cola e ginseng!');
+          }
+        } else if (marco.stage === 'deliver_nicole') {
+          // Corre MOLTO VELOCE da Nicole per consegnare il tè al limone in vetro!
+          const p = Math.min(1, marco.timer / 0.40);
+          marco.x = marco.startX + (nicoleTargetX - marco.startX) * p;
+          marco.y = marco.startY + (236 - marco.startY) * p;
+          marco.facingRight = false;
+          marco.trayShake = 0;
+          if (Math.random() < 0.7) {
+            marco.speedLines.push({ x: marco.x + 42, y: marco.y + 24 + Math.random() * 26, w: 10 + Math.random() * 8, life: 0.14 });
+          }
+          if (p >= 1) {
+            marco.onTray.tea = false;
+            drinks.tea.delivered = true;
+            playGlassClinkSfx();
+            spawnTouchEffect(nicoleTargetX + 6, 294, 'gold');
+            marco.stage = 'deliver_eleonora';
+            marco.timer = 0;
+            marco.startX = marco.x;
+            marco.startY = marco.y;
+          }
+        } else if (marco.stage === 'deliver_eleonora') {
+          // Sfreccia da Eleonora per consegnare la Coca-Cola in vetro!
+          const p = Math.min(1, marco.timer / 0.28);
+          marco.x = marco.startX + (eleTargetX - marco.startX) * p;
+          marco.y = 236;
+          marco.facingRight = true;
+          if (Math.random() < 0.7) {
+            marco.speedLines.push({ x: marco.x - 6, y: marco.y + 24 + Math.random() * 26, w: 10 + Math.random() * 8, life: 0.14 });
+          }
+          if (p >= 1) {
+            marco.onTray.cola = false;
+            drinks.cola.delivered = true;
+            playGlassClinkSfx();
+            spawnTouchEffect(eleTargetX + 8, 294, 'pink');
+            marco.stage = 'deliver_dalila';
+            marco.timer = 0;
+            marco.startX = marco.x;
+            marco.startY = marco.y;
+          }
+        } else if (marco.stage === 'deliver_dalila') {
+          // Sfreccia da Dalila per consegnare il ginseng!
+          const p = Math.min(1, marco.timer / 0.28);
+          marco.x = marco.startX + (dalilaTargetX - marco.startX) * p;
+          marco.y = 236;
+          marco.facingRight = true;
+          if (Math.random() < 0.7) {
+            marco.speedLines.push({ x: marco.x - 6, y: marco.y + 24 + Math.random() * 26, w: 10 + Math.random() * 8, life: 0.14 });
+          }
+          if (p >= 1) {
+            marco.onTray.ginseng = false;
+            drinks.ginseng.delivered = true;
+            playGlassClinkSfx();
+            spawnTouchEffect(dalilaTargetX + 34, 296, 'gold');
+            marco.stage = 'wall_run';
+            marco.timer = 0;
+            marco.startX = marco.x;
+            marco.startY = marco.y;
+            playWhooshSfx();
+          }
+        } else if (marco.stage === 'wall_run') {
+          // CORSA SUL MURO GIRANDO ATTORNO AL CAMINO!
+          const p = Math.min(1, marco.timer / 1.25);
+          if (p < 0.22) {
+            // Scatto rapido fino al lato sinistro del camino
+            const u = p / 0.22;
+            marco.x = marco.startX + (46 - marco.startX) * u;
+            marco.y = marco.startY + (192 - marco.startY) * u;
+            marco.facingRight = false;
+            marco.rot = 0;
+          } else if (p < 0.48) {
+            // Corre su in verticale sul muro a sinistra del camino!
+            const u = (p - 0.22) / 0.26;
+            marco.x = 46;
+            marco.y = 192 + (106 - 192) * u;
+            marco.facingRight = true;
+            marco.rot = -Math.PI * 0.46;
+          } else if (p < 0.74) {
+            // Gira in arco sopra la parte alta del camino!
+            const u = (p - 0.48) / 0.26;
+            marco.x = 46 + (146 - 46) * u;
+            marco.y = 106 - Math.sin(u * Math.PI) * 26;
+            marco.facingRight = true;
+            marco.rot = (-0.42 + u * 0.84) * Math.PI;
+          } else {
+            // Scende correndo lungo il muro a destra del camino!
+            const u = (p - 0.74) / 0.26;
+            marco.x = 146 + (152 - 146) * u;
+            marco.y = 106 + (194 - 106) * u;
+            marco.facingRight = true;
+            marco.rot = Math.PI * 0.44 * (1 - u * 0.7);
+          }
+          if (Math.random() < 0.8) {
+            marco.speedLines.push({ x: marco.x + 18, y: marco.y + 28 + Math.random() * 14, w: 6 + Math.random() * 6, life: 0.16 });
+          }
+          if (p >= 1) {
+            marco.stage = 'exit_right';
+            marco.timer = 0;
+            marco.rot = 0;
+            marco.facingRight = true;
+            marco.startX = marco.x;
+            marco.startY = marco.y;
+            playWhooshSfx();
+          }
+        } else if (marco.stage === 'exit_right') {
+          // Scompare velocissimo uscendo a destra dello schermo!
+          const p = Math.min(1, marco.timer / 0.34);
+          marco.x = marco.startX + (234 - marco.startX) * p;
+          marco.y = marco.startY;
+          marco.rot = 0;
+          marco.facingRight = true;
+          if (Math.random() < 0.8) {
+            marco.speedLines.push({ x: marco.x - 8, y: marco.y + 20 + Math.random() * 26, w: 12, life: 0.14 });
+          }
+          if (p >= 1) {
+            marco.stage = 'wait_peek';
+            marco.timer = 0;
+            marco.hasTray = false;
+          }
+        } else if (marco.stage === 'wait_peek') {
+          // Aspetta ESATTAMENTE 2.0 secondi dopo essere scomparso!
+          if (marco.timer >= 2.0) {
+            marco.stage = 'peek_wave';
+            marco.timer = 0;
+            marco.x = 218;
+            marco.y = 176;
+            playBoopSfx();
+            showToast('Marco: "Ciao ragazze!"');
+          }
+        } else if (marco.stage === 'peek_wave') {
+          // Rientra da destra SOLO COL BUSTO per salutare allegro!
+          const dur = 1.35;
+          const p = Math.min(1, marco.timer / dur);
+          const slideIn = Math.min(1, marco.timer / 0.22);
+          const easeIn = 1 - Math.pow(1 - slideIn, 3);
+          marco.x = 218 + (180 - 218) * easeIn;
+          marco.y = 176;
+          if (p >= 1) {
+            marco.stage = 'peek_exit';
+            marco.timer = 0;
+            playWhooshSfx();
+          }
+        } else if (marco.stage === 'peek_exit') {
+          // Velocemente se ne va via sempre a destra!
+          const p = Math.min(1, marco.timer / 0.22);
+          marco.x = 180 + (226 - 180) * (p * p);
+          marco.y = 176;
+          if (p >= 1) {
+            marco.stage = 'idle';
+            marco.timer = 0;
+            marco.relightTimer = 2.0; // dopo 2s il camino si riaccende dolcemente!
+          }
+        }
+      }
+
+      // Disegna le 3 bevande posate accanto a Nicole (tè al limone), Eleonora (Coca-Cola) e Dalila (ginseng)!
+      // Quando le ragazze si spostano per far sedere Franci ('walk_to_group'), le tengono in mano loro!
+      function drawDeliveredDrinks(t) {
+        if (babbo.stage === 'walk_to_group') return;
+        const isFour = (babbo.stage === 'sit_together');
+
+        function drawDrinkItem(img, x, y, w, h) {
+          if (!img || !img.complete || !img.naturalWidth) return;
+          ctx.fillStyle = 'rgba(28, 12, 14, 0.34)';
+          ctx.fillRect(Math.floor(x) + 1, Math.floor(y + h - 2), w - 2, 3);
+          ctx.drawImage(img, Math.round(x), Math.round(y), w, h);
+        }
+
+        if (drinks.tea.delivered) {
+          // Tè al limone in vetro accanto a Nicole (sinistra)
+          drawDrinkItem(sprites.drink.tea, isFour ? 30 : 48, 294, 9, 16);
+        }
+        if (drinks.cola.delivered) {
+          // Coca-Cola in vetro accanto a Eleonora (centro / centro-sx)
+          drawDrinkItem(sprites.drink.cola, isFour ? 65 : 86, 295, 9, 16);
+        }
+        if (drinks.ginseng.delivered) {
+          // Ginseng accanto a Dalila (destra) + leggero sbuffo di vapore caldo!
+          const gx = isFour ? 168 : 159;
+          const gy = 299;
+          drawDrinkItem(sprites.drink.ginseng, gx, gy, 11, 11);
+          const sp = (t * 0.9) % 1;
+          ctx.globalAlpha = Math.max(0.1, (1 - sp) * 0.65);
+          px(gx + 4 + Math.sin(t * 4) * 1.2, gy - 2 - sp * 5, 1, 2, '#fff5e6');
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawMarco(t) {
+        if (marco.stage === 'idle' || marco.stage === 'wait_peek') return;
+
+        // Scie bianche di velocità durante la corsa velocissima!
+        for (const sl of marco.speedLines) {
+          ctx.globalAlpha = Math.max(0.15, sl.life / 0.16) * 0.75;
+          px(sl.x, sl.y, sl.w, 1, '#fff6e8');
+        }
+        ctx.globalAlpha = 1;
+
+        // Rientro solo col busto da destra dello schermo per salutare!
+        if (marco.stage === 'peek_wave' || marco.stage === 'peek_exit') {
+          const img = sprites.marco.peekWave;
+          if (img && img.complete && img.naturalWidth > 0) {
+            const waveTilt = marco.stage === 'peek_wave' ? Math.sin(t * 14) * 0.06 : 0;
+            ctx.save();
+            ctx.translate(Math.round(marco.x + 36), Math.round(marco.y + 34));
+            if (waveTilt !== 0) ctx.rotate(waveTilt);
+            ctx.drawImage(img, -36, -34, 38, 44);
+            ctx.restore();
+          }
+          if (marco.stage === 'peek_wave') {
+            drawTextBubble(marco.x + 16, marco.y + 2, 'CIAO!', { boxX: Math.min(W - 18, marco.x + 12), bg: '#fff4cc', fg: '#9e2038' });
+          }
+          return;
+        }
+
+        const isButt = (marco.stage === 'drop_chimney' || marco.stage === 'bounce_1' || marco.stage === 'bounce_2');
+        const isRunning = (marco.stage === 'deliver_nicole' || marco.stage === 'deliver_eleonora' || marco.stage === 'deliver_dalila' || marco.stage === 'wall_run' || marco.stage === 'exit_right');
+        let img = sprites.marco.standSteady;
+        if (isButt) img = sprites.marco.fallButt;
+        else if (isRunning) img = Math.floor(t * 18) % 2 === 0 ? sprites.marco.run1 : sprites.marco.run2;
+
+        // Ombra morbida sotto Marco (non durante la corsa verticale sul muro!)
+        if (marco.stage !== 'wall_run' && marco.stage !== 'drop_chimney') {
+          const shY = isButt ? 256 : (marco.y + 62);
+          ctx.fillStyle = 'rgba(24, 10, 12, 0.34)';
+          ctx.fillRect(Math.floor(marco.x + 12), Math.floor(shY), 22, 4);
+        }
+
+        ctx.save();
+        // Durante la caduta nel camino, clippa sopra l'architrave del camino così sbuca realisticamente dalla canna fumaria!
+        if (marco.stage === 'drop_chimney') {
+          ctx.beginPath();
+          ctx.rect(76, 174, 64, 90);
+          ctx.clip();
+        }
+
+        ctx.translate(Math.round(marco.x + 23), Math.round(marco.y + 33));
+        if (marco.rot !== 0) ctx.rotate(marco.rot);
+        if (!marco.facingRight) ctx.scale(-1, 1);
+
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, -23, -33, 46, 66);
+        }
+
+        // Vassoio + Tè al limone, Coca-Cola e Ginseng (tremano tantissimo mentre rimbalza, poi si fermano di colpo in piedi!)
+        if (marco.hasTray && sprites.drink.tray.complete && sprites.drink.tray.naturalWidth > 0) {
+          const sh = marco.trayShake;
+          const handX = 13; // x locale 36 - 23
+          const handY = isButt ? -5 : -9; // sopra la mano aperta da cameriere!
+          const trayShX = sh > 0 ? Math.sin(t * 54) * 3.0 * sh : 0;
+          const trayShY = sh > 0 ? Math.cos(t * 48) * 2.2 * sh : 0;
+          const trayTilt = sh > 0 ? Math.sin(t * 42) * 0.24 * sh : 0;
+
+          ctx.save();
+          ctx.translate(handX + trayShX, handY + trayShY);
+          if (trayTilt !== 0) ctx.rotate(trayTilt);
+          ctx.drawImage(sprites.drink.tray, -14, -5, 28, 7);
+
+          // 1) Tè al limone in vetro (sinistra sul vassoio)
+          if (marco.onTray.tea && sprites.drink.tea.complete) {
+            ctx.save();
+            const jx = sh > 0 ? Math.sin(t * 62) * 2.4 * sh : 0;
+            const jy = sh > 0 ? -Math.abs(Math.sin(t * 36)) * 4.5 * sh : 0;
+            ctx.translate(-9 + jx, -4 + jy);
+            if (sh > 0) ctx.rotate(Math.sin(t * 50) * 0.30 * sh);
+            ctx.drawImage(sprites.drink.tea, -4, -15, 9, 16);
+            ctx.restore();
+          }
+          // 2) Coca-Cola in vetro (centro sul vassoio)
+          if (marco.onTray.cola && sprites.drink.cola.complete) {
+            ctx.save();
+            const jx = sh > 0 ? Math.sin(t * 58 + 1.9) * 2.4 * sh : 0;
+            const jy = sh > 0 ? -Math.abs(Math.sin(t * 34 + 1.1)) * 5.0 * sh : 0;
+            ctx.translate(0 + jx, -4 + jy);
+            if (sh > 0) ctx.rotate(Math.sin(t * 46 + 1.7) * 0.30 * sh);
+            ctx.drawImage(sprites.drink.cola, -4, -15, 9, 16);
+            ctx.restore();
+          }
+          // 3) Ginseng in tazzina (destra sul vassoio)
+          if (marco.onTray.ginseng && sprites.drink.ginseng.complete) {
+            ctx.save();
+            const jx = sh > 0 ? Math.sin(t * 66 + 3.4) * 2.2 * sh : 0;
+            const jy = sh > 0 ? -Math.abs(Math.sin(t * 38 + 2.3)) * 4.0 * sh : 0;
+            ctx.translate(9 + jx, -4 + jy);
+            if (sh > 0) ctx.rotate(Math.sin(t * 54 + 2.9) * 0.28 * sh);
+            ctx.drawImage(sprites.drink.ginseng, -5, -10, 11, 11);
+            ctx.restore();
+          }
+
+          // Scintille dorate quando ferma di colpo il tremolio del vassoio da vero pro!
+          if (marco.steadySpark > 0) {
+            ctx.fillStyle = '#ffe875';
+            ctx.fillRect(-17, -14, 2, 2);
+            ctx.fillRect(15, -14, 2, 2);
+            ctx.fillRect(0, -23, 2, 2);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
       // Disegno della gattina calico (caduta dall'albero -> miagolio davanti al camino -> dorme sotto al camino!)
       function drawCat(t) {
         if (cat.state === 'hidden' || cat.state === 'tree_shake') return;
@@ -3209,7 +3707,7 @@
         } else if (girlsAmazed) {
           p1Img = sprites.p1.standAmazed;
         } else if (babbo.stage === 'walk_to_group') {
-          p1Img = sprites.p1.standLaugh;
+          p1Img = drinks.cola.delivered ? sprites.p1.standHoldCola : sprites.p1.standLaugh;
         } else if (friends.p1.smirkTimer > 0) {
           p1Img = sprites.p1.smirk;
         } else if (friends.p1.mode === 'laugh') {
@@ -3296,7 +3794,7 @@
         } else if (girlsAmazed) {
           p2Img = sprites.p2.standAmazed;
         } else if (babbo.stage === 'walk_to_group') {
-          p2Img = sprites.p2.standLaugh;
+          p2Img = drinks.tea.delivered ? sprites.p2.standHoldTea : sprites.p2.standLaugh;
         } else if (friends.p2.mode === 'phone') {
           p2Img = sprites.p2.phone;
           p2Bounce = Math.sin(t * 2.4) > 0.7 ? 1 : 0;
@@ -3351,7 +3849,7 @@
         } else if (girlsAmazed) {
           p3Img = sprites.p3.standAmazed;
         } else if (babbo.stage === 'walk_to_group') {
-          p3Img = sprites.p3.standLaugh;
+          p3Img = drinks.ginseng.delivered ? sprites.p3.standHoldGinseng : sprites.p3.standLaugh;
         } else if (friends.p3.mode === 'facepalm') {
           p3Img = sprites.p3.facepalm;
         } else if (friends.p3.mode === 'laugh') {
@@ -3980,6 +4478,9 @@
               friends.franci.mode = 'talk';
               friends.franci.timer = 2.6;
               playBoopSfx();
+              if (drinks.tea.delivered || drinks.cola.delivered || drinks.ginseng.delivered) {
+                playGlassClinkSfx();
+              }
               showToast('Tutti seduti a chiacchierare con Franci!');
             }
           }
@@ -4209,11 +4710,13 @@
           }
         }
 
-        // Genera e aggiorna faville e braci calde del camino
-        sparkAccum += dt * (state.fireBoost > 0.1 ? 22 : 8);
-        while (sparkAccum >= 1) {
-          sparkAccum -= 1;
-          spawnSpark(state.fireBoost > 0.1);
+        // Genera e aggiorna faville e braci calde del camino (fermate se il fuoco è spento!)
+        if (!state.fireOut) {
+          sparkAccum += dt * (state.fireBoost > 0.1 ? 22 : 8);
+          while (sparkAccum >= 1) {
+            sparkAccum -= 1;
+            spawnSpark(state.fireBoost > 0.1);
+          }
         }
         for (let i = sparks.length - 1; i >= 0; i--) {
           const sp = sparks[i];
@@ -4226,6 +4729,9 @@
             sparks.splice(i, 1);
           }
         }
+
+        // Aggiorna Marco (caduta camino -> 2 rimbalzi col sedere -> vassoio fermo -> consegne veloci -> corsa sul muro -> saluto da destra!)
+        updateMarco(dt);
       }
 
       function render(now) {
@@ -4259,16 +4765,18 @@
         }
         const avgPink = 0.5 + 0.5 * hLight;
 
-        // Intensità tremolio fuoco
-        const fireIntensity =
-          (0.86 + 0.14 * Math.sin(t * 11.5) * Math.cos(t * 6.3)) *
-          (1 + state.fireBoost * 0.35);
+        // Intensità tremolio fuoco (si attenua se Marco ha spento il camino!)
+        const fireIntensity = state.fireOut
+          ? 0.14
+          : (0.86 + 0.14 * Math.sin(t * 11.5) * Math.cos(t * 6.3)) *
+            (1 + state.fireBoost * 0.35);
 
         // Ordine di rendering dal fondo al primo piano
         drawWallsAndCeiling(t, hLight);
         drawWindow(t);
         drawWoodenFloor(fireIntensity, avgPink);
         drawFireplaceAndPH(t, hLight, fireIntensity);
+        if (marco.stage === 'drop_chimney') drawMarco(t);
         drawTopDecorativeLights(t);
         drawChristmasTree(t);
         drawSmashieRug(fireIntensity);
@@ -4276,7 +4784,9 @@
         drawCat(t);
         drawBabbo(t);
         drawFriendsOnRug(t);
+        drawDeliveredDrinks(t);
         drawSantaSack(t);
+        if (marco.stage !== 'drop_chimney') drawMarco(t);
         drawDogs(t, 'front');
         drawTouchEffects();
         drawCozyForegroundDetails();
@@ -4478,16 +4988,6 @@
           return;
         }
 
-        // Tocco sul camino (attizza il fuoco con scintille + suono pop caldo!)
-        if (x >= 74 && x <= 142 && y >= 158 && y <= 226) {
-          state.fireBoost = 1.0;
-          for (let i = 0; i < 12; i++) spawnSpark(true);
-          spawnTouchEffect(x, y, 'gold');
-          playFirePopSfx();
-          showToast('Fuoco ravvivato!');
-          return;
-        }
-
         // Tocco sulla gattina addormentata sotto al camino -> tenero miagolio + cuoricini!
         if (cat.state === 'sleeping' && x >= cat.x - 4 && x <= cat.x + cat.w + 4 && y >= cat.y - 4 && y <= cat.y + cat.h + 4) {
           cat.state = 'meow';
@@ -4499,6 +4999,16 @@
           spawnTouchEffect(cat.x + 12, cat.y + 10, 'heart');
           playCatMeowSfx();
           showToast('MIAO! "VITA!" — Dalila: "PUTTANA!" ♥');
+          return;
+        }
+
+        // Tocco sul camino -> CADE MARCO DAL CAMINO COL VASSOIO, SPEGNE IL FUOCO E SERVE TUTTE E 3!!
+        if (x >= 74 && x <= 142 && y >= 158 && y <= 226) {
+          if (marco.stage === 'idle') {
+            startMarcoScene();
+          } else {
+            spawnTouchEffect(x, y, 'gold');
+          }
           return;
         }
 
@@ -5671,6 +6181,97 @@
         env.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
         osc.connect(env); env.connect(fxGain);
         osc.start(now); osc.stop(now + 0.17);
+      }
+
+      function playFireExtinguishSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const len = Math.floor(audioCtx.sampleRate * 0.42);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'bandpass';
+        lp.frequency.setValueAtTime(1800, now);
+        lp.frequency.exponentialRampToValueAtTime(320, now + 0.4);
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.18, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.41);
+        src.connect(lp); lp.connect(env); env.connect(fxGain);
+        src.start(now); src.stop(now + 0.42);
+      }
+
+      function playButtBounceSfx(second) {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'sine';
+        const base = second ? 165 : 135;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.9, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.65, now + 0.22);
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.16, now + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(env); env.connect(fxGain);
+        osc.start(now); osc.stop(now + 0.25);
+      }
+
+      function playTraySteadySfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        [N.E5, N.B5].forEach((f, i) => {
+          const t0 = now + i * 0.055;
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t0);
+          env.gain.setValueAtTime(0.001, t0);
+          env.gain.linearRampToValueAtTime(0.095, t0 + 0.01);
+          env.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+          osc.connect(env); env.connect(fxGain);
+          osc.start(t0); osc.stop(t0 + 0.30);
+        });
+      }
+
+      function playGlassClinkSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        [1760, 2637].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f + Math.random() * 80, now + i * 0.02);
+          env.gain.setValueAtTime(0.001, now + i * 0.02);
+          env.gain.linearRampToValueAtTime(0.075, now + i * 0.02 + 0.006);
+          env.gain.exponentialRampToValueAtTime(0.001, now + i * 0.02 + 0.16);
+          osc.connect(env); env.connect(fxGain);
+          osc.start(now + i * 0.02); osc.stop(now + i * 0.02 + 0.18);
+        });
+      }
+
+      function playWhooshSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const len = Math.floor(audioCtx.sampleRate * 0.24);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(420, now);
+        bp.frequency.exponentialRampToValueAtTime(1950, now + 0.22);
+        bp.Q.value = 1.6;
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.11, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        src.connect(bp); bp.connect(env); env.connect(fxGain);
+        src.start(now); src.stop(now + 0.24);
       }
 
       function playTreeSparkleSfx() {
