@@ -1065,6 +1065,7 @@
         quadri: {
           q1: loadSprite('Sprite/Quadri/quadro_1.png'),
           q2: loadSprite('Sprite/Quadri/quadro_2.png'),
+          q3: loadSprite('Sprite/Quadri/quadro_3.png'),
         },
         decor: {
           helloKitty: loadSprite('Sprite/Decorazioni/hello_kitty.png'),
@@ -2184,6 +2185,32 @@
         // Cornicette laterali canna fumaria
         px(cx, 18, 2, 132, '#4d333c');
         px(cx + cw - 2, 18, 2, 132, '#22151a');
+
+        // --- QUADRO CENTRALE "Prime uscite." CON CORNICE DORATA VISTOSA SOPRA LA SCRITTA PH ---
+        {
+          const q3x = 80;
+          const q3y = 37;
+          // Chiodino dorato + catenella dorata a V
+          px(q3x + 27, q3y - 4, 2, 2, '#ffe07a');
+          px(q3x + 25, q3y - 3, 2, 1, '#c88c28');
+          px(q3x + 29, q3y - 3, 2, 1, '#c88c28');
+          px(q3x + 23, q3y - 2, 2, 1, '#c88c28');
+          px(q3x + 31, q3y - 2, 2, 1, '#c88c28');
+          // Ombra morbida del quadro sulla canna fumaria
+          px(q3x + 3, q3y + 5, 52, 50, 'rgba(10, 4, 6, 0.5)');
+          if (sprites.quadri.q3 && sprites.quadri.q3.complete && sprites.quadri.q3.naturalWidth > 0) {
+            ctx.drawImage(sprites.quadri.q3, q3x, q3y, 56, 56);
+          } else {
+            px(q3x + 2, q3y + 4, 52, 50, '#c88c28');
+          }
+          // Piccolo luccichio dorato alternato sui fregi della cornice!
+          const gl = Math.floor(t * 2.4) % 4;
+          const glPos = [[q3x + 2, q3y + 4], [q3x + 51, q3y + 4], [q3x + 27, q3y + 1], [q3x + 51, q3y + 50]][gl];
+          if (Math.sin(t * 7.5) > 0.25) {
+            px(glPos[0], glPos[1], 2, 1, '#fffbe0');
+            px(glPos[0], glPos[1] - 1, 1, 3, '#fffbe0');
+          }
+        }
 
         // --- INSEGNA LED ROSA "PH" SUL CAMINO (RIFATTA DA ZERO: P fissa, SOLO H perde luce!) ---
         const phX = 91; // P: 91..104, H: 111..124
@@ -5171,6 +5198,13 @@
           spawnTouchEffect(178, 55, 'pink');
           playSnowChimeSfx();
           openPhotoModal('Sprite/Quadri/quadro_2.png', 'Consiglio del troiaio (versione fatta)');
+          return;
+        }
+        // Tocco sul quadro centrale sopra la scritta PH -> "Prime uscite."
+        if (x >= 78 && x <= 138 && y >= 35 && y <= 95) {
+          spawnTouchEffect(108, 65, 'gold');
+          playSnowChimeSfx();
+          openPhotoModal('Sprite/Quadri/quadro_3.png', 'Prime uscite.');
           return;
         }
 
