@@ -989,6 +989,7 @@
           sitHeartEyes: loadSprite('Sprite/Persona_1/sit_heart_eyes.png'),
           standHeartEyes: loadSprite('Sprite/Persona_1/stand_heart_eyes.png'),
           standHoldCola: loadSprite('Sprite/Persona_1/stand_hold_cola.png'),
+          sitSip: loadSprite('Sprite/Persona_1/sit_sip_cola.png'),
         },
         p2: {
           idle: loadSprite('Sprite/Persona_2/sit_idle.png'),
@@ -1010,6 +1011,7 @@
           sitHeartEyes: loadSprite('Sprite/Persona_2/sit_heart_eyes.png'),
           standHeartEyes: loadSprite('Sprite/Persona_2/stand_heart_eyes.png'),
           standHoldTea: loadSprite('Sprite/Persona_2/stand_hold_tea.png'),
+          sitSip: loadSprite('Sprite/Persona_2/sit_sip_tea.png'),
         },
         p3: {
           idle: loadSprite('Sprite/Persona_3/sit_idle.png'),
@@ -1034,6 +1036,7 @@
           sitHeartEyes: loadSprite('Sprite/Persona_3/sit_heart_eyes.png'),
           standHeartEyes: loadSprite('Sprite/Persona_3/stand_heart_eyes.png'),
           standHoldGinseng: loadSprite('Sprite/Persona_3/stand_hold_ginseng.png'),
+          sitSip: loadSprite('Sprite/Persona_3/sit_sip_ginseng.png'),
         },
         extra: {
           phoneHunk: loadSprite('Sprite/Extra/phone_hunk.png'),
@@ -3562,15 +3565,19 @@
           ctx.drawImage(img, Math.round(x), Math.round(y), w, h);
         }
 
-        if (drinks.tea.delivered) {
+        const canSipOnRug = (babbo.stage === 'idle' || babbo.stage === 'sit_together')
+          && cat.state !== 'meow' && !friends.skit.type
+          && dogs.state !== 'chasing' && dogs.state !== 'returning';
+
+        if (drinks.tea.delivered && !(canSipOnRug && drinks.tea.thanksTimer <= 0 && friends.p2.mode === 'sip')) {
           // Tè al limone in vetro accanto a Nicole (sinistra)
           drawDrinkItem(sprites.drink.tea, isFour ? 30 : 48, 294, 9, 16);
         }
-        if (drinks.cola.delivered) {
+        if (drinks.cola.delivered && !(canSipOnRug && drinks.cola.thanksTimer <= 0 && friends.p1.smirkTimer <= 0 && friends.p1.mode === 'sip')) {
           // Coca-Cola in vetro accanto a Eleonora (centro / centro-sx)
           drawDrinkItem(sprites.drink.cola, isFour ? 65 : 86, 295, 9, 16);
         }
-        if (drinks.ginseng.delivered) {
+        if (drinks.ginseng.delivered && !(canSipOnRug && drinks.ginseng.thanksTimer <= 0 && friends.p3.mode === 'sip')) {
           // Ginseng accanto a Dalila (destra) + leggero sbuffo di vapore caldo!
           const gx = isFour ? 168 : 159;
           const gy = 299;
@@ -3898,6 +3905,9 @@
           p1Img = drinks.cola.delivered ? sprites.p1.standHoldCola : sprites.p1.standLaugh;
         } else if (friends.p1.smirkTimer > 0) {
           p1Img = sprites.p1.smirk;
+        } else if (friends.p1.mode === 'sip' && drinks.cola.delivered) {
+          p1Img = sprites.p1.sitSip;
+          p1Bounce = Math.sin(t * 2.8) > 0.78 ? -1 : 0;
         } else if (friends.p1.mode === 'laugh') {
           p1Img = sprites.p1.laugh;
           p1Bounce = Math.floor(t * 7.5) % 2 === 0 ? -1 : 0;
@@ -3989,6 +3999,9 @@
         } else if (friends.p2.mode === 'phone') {
           p2Img = sprites.p2.phone;
           p2Bounce = Math.sin(t * 2.4) > 0.7 ? 1 : 0;
+        } else if (friends.p2.mode === 'sip' && drinks.tea.delivered) {
+          p2Img = sprites.p2.sitSip;
+          p2Bounce = Math.sin(t * 2.8 + 0.8) > 0.78 ? -1 : 0;
         } else if (friends.p2.mode === 'poke') {
           p2Img = sprites.p2.poke;
           const boop = Math.sin(t * 11);
@@ -4046,6 +4059,9 @@
           p3Img = drinks.ginseng.delivered ? sprites.p3.standHoldGinseng : sprites.p3.standLaugh;
         } else if (friends.p3.mode === 'facepalm') {
           p3Img = sprites.p3.facepalm;
+        } else if (friends.p3.mode === 'sip' && drinks.ginseng.delivered) {
+          p3Img = sprites.p3.sitSip;
+          p3Bounce = Math.sin(t * 2.8 + 1.6) > 0.78 ? -1 : 0;
         } else if (friends.p3.mode === 'laugh') {
           p3Img = sprites.p3.laugh;
           p3Bounce = Math.floor(t * 7.5) % 2 === 0 ? -1 : 0;
@@ -4441,11 +4457,15 @@
         }
         friends.p1.timer -= dt;
         if (friends.p1.timer <= 0) {
-          const seq1 = ['talk', 'idle', 'talk', 'laugh', 'talk', 'talk', 'laugh'];
+          const seq1 = drinks.cola.delivered
+            ? ['talk', 'sip', 'talk', 'laugh', 'talk', 'sip', 'idle', 'laugh']
+            : ['talk', 'idle', 'talk', 'laugh', 'talk', 'talk', 'laugh'];
           friends.p1.stepIdx = (friends.p1.stepIdx + 1) % seq1.length;
           friends.p1.mode = seq1[friends.p1.stepIdx];
           if (friends.p1.mode === 'talk') {
             friends.p1.timer = 4.2 + Math.random() * 3.0;
+          } else if (friends.p1.mode === 'sip') {
+            friends.p1.timer = 2.4 + Math.random() * 1.1;
           } else if (friends.p1.mode === 'laugh') {
             friends.p1.timer = 1.8 + Math.random() * 0.9;
             spawnPop(108, 246, 'spark');
@@ -4455,14 +4475,18 @@
           }
         }
 
-        // 2) Persona 2 alterna: chiacchiera -> telefono -> tocca il petto -> OGNI TANTO RIDE -> ascolta
+        // 2) Persona 2 alterna: chiacchiera -> telefono -> tocca il petto -> sorseggia tè (se consegnato!) -> OGNI TANTO RIDE -> ascolta
         friends.p2.timer -= dt;
         if (friends.p2.timer <= 0) {
-          const seq2 = ['talk', 'phone', 'poke', 'laugh', 'idle', 'talk', 'poke', 'laugh', 'phone'];
+          const seq2 = drinks.tea.delivered
+            ? ['talk', 'sip', 'phone', 'poke', 'laugh', 'sip', 'talk', 'poke', 'laugh', 'phone']
+            : ['talk', 'phone', 'poke', 'laugh', 'idle', 'talk', 'poke', 'laugh', 'phone'];
           friends.p2.stepIdx = (friends.p2.stepIdx + 1) % seq2.length;
           friends.p2.mode = seq2[friends.p2.stepIdx];
           if (friends.p2.mode === 'phone') {
             friends.p2.timer = 3.4 + Math.random() * 1.6;
+          } else if (friends.p2.mode === 'sip') {
+            friends.p2.timer = 2.5 + Math.random() * 1.1;
           } else if (friends.p2.mode === 'poke') {
             friends.p2.timer = 1.9 + Math.random() * 0.5;
             // Persona 1 fa il sorrisino tranquilla (NON sobbalza!) e Persona 3 fa FACEPALM BREVE -> poi RISATA!
@@ -4482,7 +4506,7 @@
           }
         }
 
-        // 3) Persona 3: il FACEPALM dura poco (~1.15s) ed è SEMPRE seguito subito da una RISATA!
+        // 3) Persona 3: il FACEPALM dura poco (~1.15s) ed è SEMPRE seguito subito da una RISATA! (+ sorseggia ginseng se consegnato!)
         friends.p3.timer -= dt;
         if (friends.p3.timer <= 0) {
           if (friends.p3.mode === 'facepalm') {
@@ -4492,12 +4516,16 @@
             spawnPop(143, 254, 'spark');
             playGiggleSfx(3);
           } else {
-            const seq3 = ['talk', 'facepalm', 'idle', 'talk', 'facepalm', 'idle'];
+            const seq3 = drinks.ginseng.delivered
+              ? ['talk', 'sip', 'facepalm', 'idle', 'talk', 'sip', 'facepalm']
+              : ['talk', 'facepalm', 'idle', 'talk', 'facepalm', 'idle'];
             friends.p3.stepIdx = (friends.p3.stepIdx + 1) % seq3.length;
             friends.p3.mode = seq3[friends.p3.stepIdx];
             if (friends.p3.mode === 'facepalm') {
               friends.p3.timer = 1.15; // facepalm breve!
               playFacepalmSfx();
+            } else if (friends.p3.mode === 'sip') {
+              friends.p3.timer = 2.6 + Math.random() * 1.1;
             } else if (friends.p3.mode === 'talk') {
               friends.p3.timer = 2.4 + Math.random() * 1.4;
             } else {
