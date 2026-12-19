@@ -1111,6 +1111,7 @@
       // Stato di Marco (cade dal camino spegnendo il fuoco -> 2 rimbalzi sul sedere col vassoio tremante -> consegna i 3 drink -> corsa sul muro attorno al camino -> esce a dx -> dopo 2s rientra solo col busto a salutare!)
       const marco = {
         stage: 'idle', // 'idle' | 'drop_chimney' | 'bounce_1' | 'bounce_2' | 'stand_steady' | 'deliver_nicole' | 'deliver_eleonora' | 'deliver_dalila' | 'wall_run' | 'exit_right' | 'wait_peek' | 'peek_wave' | 'peek_exit'
+        hasVisited: false, // dopo la prima consegna, cliccare il camino lo fa solo spuntare da destra a salutare!
         timer: 0,
         x: 85,
         y: 152,
@@ -1129,9 +1130,9 @@
 
       // Stato dei 3 drink consegnati da Marco (tè al limone -> Nicole, Coca-Cola -> Eleonora, ginseng -> Dalila!)
       const drinks = {
-        tea:     { delivered: false },
-        cola:    { delivered: false },
-        ginseng: { delivered: false },
+        tea:     { delivered: false, thanksTimer: 0 },
+        cola:    { delivered: false, thanksTimer: 0 },
+        ginseng: { delivered: false, thanksTimer: 0 },
       };
 
       // Stato della gattina nascosta nell'albero (si scuote 4s -> salta davanti al camino -> miagola -> dorme sotto al camino!)
@@ -1149,17 +1150,17 @@
         leaves: [],
       };
 
-      // Stato dei 2 cagnolini: Aaron (bianco grande) e Thomas (marrone piccolo)
+      // Stato dei 2 cagnolini: Aron (bianco grande) e Thomas (marrone piccolo)
       // Dormono sotto l'albero -> al clic 1 giro -> riposano in basso a sx/dx; se riclicchi uno, corre dall'altro a rincorrerlo!
       const dogs = {
         state: 'sleep_tree', // 'sleep_tree' | 'approach' | 'chase' | 'go_rest' | 'resting'
         progress: 0,         // 0..1.0 (1 giro completo della stanza!)
         startU: 0,           // punto di partenza sulla pista (0 = albero, 0.50 = basso dx, 0.75 = basso sx)
-        chaser: 'white',     // 'white' (Aaron rincorre Thomas) | 'brown' (Thomas rincorre Aaron)
+        chaser: 'white',     // 'white' (Aron rincorre Thomas) | 'brown' (Thomas rincorre Aron)
         approachTime: 0,
         goRestTime: 0,
         barkTimer: 0,
-        barkWho: 0,          // 0 = Thomas (marrone), 1 = Aaron (bianco)
+        barkWho: 0,          // 0 = Thomas (marrone), 1 = Aron (bianco)
         barkBubbleTimer: 0,
         awakeTimer: 0,       // quando la gattina miagola davanti al camino, i cani si svegliano alzando la testa!
         white: { x: 10, y: 222, w: 34, h: 26, facingRight: true, startX: 10, startY: 222, restX: 8, restY: 342 },
@@ -2835,6 +2836,7 @@
         C: ['.##', '#..', '#..', '#..', '.##'],
         E: ['###', '#..', '##.', '#..', '###'],
         F: ['###', '#..', '##.', '#..', '#..'],
+        G: ['.##', '#..', '#.#', '#.#', '.##'],
         H: ['#.#', '#.#', '###', '#.#', '#.#'],
         I: ['#', '#', '#', '#', '#'],
         L: ['#..', '#..', '#..', '#..', '###'],
@@ -2848,6 +2850,7 @@
         U: ['#.#', '#.#', '#.#', '#.#', '###'],
         V: ['#.#', '#.#', '#.#', '#.#', '.#.'],
         W: ['#.#', '#.#', '###', '###', '#.#'],
+        Z: ['###', '..#', '.#.', '#..', '###'],
         '!': ['#', '#', '#', '.', '#'],
         ' ': ['..', '..', '..', '..', '..'],
       };
@@ -3143,6 +3146,7 @@
 
       function startMarcoScene() {
         marco.stage = 'drop_chimney';
+        marco.hasVisited = true;
         marco.timer = 0;
         marco.x = 85;
         marco.y = 148;
@@ -3193,6 +3197,9 @@
           if (sl.life <= 0) marco.speedLines.splice(i, 1);
         }
         if (marco.steadySpark > 0) marco.steadySpark = Math.max(0, marco.steadySpark - dt);
+        if (drinks.tea.thanksTimer > 0)     drinks.tea.thanksTimer = Math.max(0, drinks.tea.thanksTimer - dt);
+        if (drinks.cola.thanksTimer > 0)    drinks.cola.thanksTimer = Math.max(0, drinks.cola.thanksTimer - dt);
+        if (drinks.ginseng.thanksTimer > 0) drinks.ginseng.thanksTimer = Math.max(0, drinks.ginseng.thanksTimer - dt);
 
         // Riaccensione dolce del camino dopo che Marco è definitivamente andato via
         if (marco.stage === 'idle') {
@@ -3216,7 +3223,7 @@
         marco.timer += dt;
 
         if (marco.stage === 'drop_chimney') {
-          const p = Math.min(1, marco.timer / 0.38);
+          const p = Math.min(1, marco.timer / 0.45);
           marco.x = 85;
           marco.y = 144 + (182 - 144) * (p * p);
           marco.rot = 0;
@@ -3237,7 +3244,7 @@
           }
         } else if (marco.stage === 'bounce_1') {
           // 1° rimbalzo col sedere verso destra (evitando il gatto al centro!)
-          const p = Math.min(1, marco.timer / 0.48);
+          const p = Math.min(1, marco.timer / 0.56);
           marco.x = 92 + (132 - 92) * p;
           marco.y = 184 + (196 - 184) * p - Math.sin(p * Math.PI) * 30;
           marco.facingRight = true;
@@ -3250,7 +3257,7 @@
           }
         } else if (marco.stage === 'bounce_2') {
           // 2° rimbalzo col sedere verso destra, vassoio e drink che tremano tantissimo!
-          const p = Math.min(1, marco.timer / 0.42);
+          const p = Math.min(1, marco.timer / 0.50);
           marco.x = 132 + (152 - 132) * p;
           marco.y = 196 + (198 - 196) * p - Math.sin(p * Math.PI) * 19;
           marco.facingRight = true;
@@ -3264,10 +3271,10 @@
           }
         } else if (marco.stage === 'stand_steady') {
           // Marco si alza in piedi e VELOCEMENTE ferma il tremolio del vassoio e dei 3 drink!
-          const p = Math.min(1, marco.timer / 0.65);
+          const p = Math.min(1, marco.timer / 0.78);
           marco.x = 152;
           marco.y = 198 + (190 - 198) * Math.min(1, p * 4);
-          marco.trayShake = Math.max(0, 1 - marco.timer / 0.24);
+          marco.trayShake = Math.max(0, 1 - marco.timer / 0.28);
           if (!marco.steadyDinged && marco.trayShake <= 0.02) {
             marco.steadyDinged = true;
             marco.steadySpark = 0.55;
@@ -3283,8 +3290,8 @@
             showToast('Marco serve tè al limone, Coca-Cola e ginseng!');
           }
         } else if (marco.stage === 'deliver_nicole') {
-          // Corre MOLTO VELOCE da Nicole per consegnare il tè al limone in vetro!
-          const p = Math.min(1, marco.timer / 0.40);
+          // Corre veloce da Nicole per consegnare il tè al limone in vetro!
+          const p = Math.min(1, marco.timer / 0.52);
           marco.x = marco.startX + (nicoleTargetX - marco.startX) * p;
           marco.y = marco.startY + (236 - marco.startY) * p;
           marco.facingRight = false;
@@ -3295,7 +3302,9 @@
           if (p >= 1) {
             marco.onTray.tea = false;
             drinks.tea.delivered = true;
+            drinks.tea.thanksTimer = 2.4;
             playGlassClinkSfx();
+            playGiggleSfx(2);
             spawnTouchEffect(nicoleTargetX + 6, 294, 'gold');
             marco.stage = 'deliver_eleonora';
             marco.timer = 0;
@@ -3304,7 +3313,7 @@
           }
         } else if (marco.stage === 'deliver_eleonora') {
           // Sfreccia da Eleonora per consegnare la Coca-Cola in vetro!
-          const p = Math.min(1, marco.timer / 0.28);
+          const p = Math.min(1, marco.timer / 0.38);
           marco.x = marco.startX + (eleTargetX - marco.startX) * p;
           marco.y = 236;
           marco.facingRight = true;
@@ -3314,7 +3323,9 @@
           if (p >= 1) {
             marco.onTray.cola = false;
             drinks.cola.delivered = true;
+            drinks.cola.thanksTimer = 2.4;
             playGlassClinkSfx();
+            playGiggleSfx(1);
             spawnTouchEffect(eleTargetX + 8, 294, 'pink');
             marco.stage = 'deliver_dalila';
             marco.timer = 0;
@@ -3323,7 +3334,7 @@
           }
         } else if (marco.stage === 'deliver_dalila') {
           // Sfreccia da Dalila per consegnare il ginseng!
-          const p = Math.min(1, marco.timer / 0.28);
+          const p = Math.min(1, marco.timer / 0.38);
           marco.x = marco.startX + (dalilaTargetX - marco.startX) * p;
           marco.y = 236;
           marco.facingRight = true;
@@ -3333,7 +3344,9 @@
           if (p >= 1) {
             marco.onTray.ginseng = false;
             drinks.ginseng.delivered = true;
+            drinks.ginseng.thanksTimer = 2.4;
             playGlassClinkSfx();
+            playGiggleSfx(3);
             spawnTouchEffect(dalilaTargetX + 34, 296, 'gold');
             marco.stage = 'wall_run';
             marco.timer = 0;
@@ -3343,7 +3356,7 @@
           }
         } else if (marco.stage === 'wall_run') {
           // CORSA SUL MURO GIRANDO ATTORNO AL CAMINO!
-          const p = Math.min(1, marco.timer / 1.25);
+          const p = Math.min(1, marco.timer / 1.52);
           if (p < 0.22) {
             // Scatto rapido fino al lato sinistro del camino
             const u = p / 0.22;
@@ -3387,7 +3400,7 @@
           }
         } else if (marco.stage === 'exit_right') {
           // Scompare velocissimo uscendo a destra dello schermo!
-          const p = Math.min(1, marco.timer / 0.34);
+          const p = Math.min(1, marco.timer / 0.42);
           marco.x = marco.startX + (234 - marco.startX) * p;
           marco.y = marco.startY;
           marco.rot = 0;
@@ -3412,9 +3425,9 @@
           }
         } else if (marco.stage === 'peek_wave') {
           // Rientra da destra SOLO COL BUSTO per salutare allegro!
-          const dur = 1.35;
+          const dur = 1.45;
           const p = Math.min(1, marco.timer / dur);
-          const slideIn = Math.min(1, marco.timer / 0.22);
+          const slideIn = Math.min(1, marco.timer / 0.24);
           const easeIn = 1 - Math.pow(1 - slideIn, 3);
           marco.x = 218 + (180 - 218) * easeIn;
           marco.y = 176;
@@ -3425,7 +3438,7 @@
           }
         } else if (marco.stage === 'peek_exit') {
           // Velocemente se ne va via sempre a destra!
-          const p = Math.min(1, marco.timer / 0.22);
+          const p = Math.min(1, marco.timer / 0.28);
           marco.x = 180 + (226 - 180) * (p * p);
           marco.y = 176;
           if (p >= 1) {
@@ -3684,7 +3697,7 @@
           p1Img = sprites.p1.standScream;
           p1Bounce = Math.floor(t * 10) % 2 === 0 ? -1 : 0;
         } else if (dogsChasing) {
-          // Eleonora fa la faccia "><" con le braccia alzate tremando un po' mentre chiama "AARON!"
+          // Eleonora fa la faccia "><" con le braccia alzate tremando un po' mentre chiama "ARON!"
           p1Img = eleonoraStandsNow ? sprites.p1.standCheerDog : sprites.p1.sitCheerDog;
           p1OffsetX = Math.round(Math.sin(t * 28));
           p1Bounce = Math.floor(t * 14) % 2 === 0 ? -1 : 0;
@@ -3701,6 +3714,9 @@
         } else if (girlsCelebrate) {
           p1Img = girlsStanding ? sprites.p1.standLaugh : sprites.p1.laugh;
           p1Bounce = Math.floor(t * 4.5) % 2 === 0 ? -1 : 0;
+        } else if (drinks.cola.thanksTimer > 0) {
+          p1Img = girlsStanding ? sprites.p1.standLaugh : sprites.p1.waveLaugh;
+          p1Bounce = Math.sin(t * 6) > 0.5 ? -1 : 0;
         } else if (girlsWave) {
           p1Img = Math.floor(t * 1.6) % 2 === 0 ? sprites.p1.waveLaugh : sprites.p1.laugh;
           p1Bounce = Math.sin(t * 4.2) > 0.65 ? -1 : 0;
@@ -3788,6 +3804,9 @@
         } else if (girlsCelebrate) {
           p2Img = girlsStanding ? sprites.p2.standLaugh : sprites.p2.laugh;
           p2Bounce = Math.floor(t * 4.5 + 1) % 2 === 0 ? -1 : 0;
+        } else if (drinks.tea.thanksTimer > 0) {
+          p2Img = girlsStanding ? sprites.p2.standLaugh : sprites.p2.waveLaugh;
+          p2Bounce = Math.sin(t * 6 + 0.8) > 0.5 ? -1 : 0;
         } else if (girlsWave) {
           p2Img = Math.floor(t * 1.6 + 0.7) % 2 === 0 ? sprites.p2.waveLaugh : sprites.p2.laugh;
           p2Bounce = Math.sin(t * 4.2 + 1.2) > 0.65 ? -1 : 0;
@@ -3843,6 +3862,9 @@
         } else if (girlsCelebrate) {
           p3Img = girlsStanding ? sprites.p3.standLaugh : sprites.p3.laugh;
           p3Bounce = Math.floor(t * 4.5 + 2) % 2 === 0 ? -1 : 0;
+        } else if (drinks.ginseng.thanksTimer > 0) {
+          p3Img = girlsStanding ? sprites.p3.standLaugh : sprites.p3.waveLaugh;
+          p3Bounce = Math.sin(t * 6 + 1.6) > 0.5 ? -1 : 0;
         } else if (girlsWave) {
           p3Img = Math.floor(t * 1.6 + 1.4) % 2 === 0 ? sprites.p3.waveLaugh : sprites.p3.laugh;
           p3Bounce = Math.sin(t * 4.2 + 2.4) > 0.65 ? -1 : 0;
@@ -4064,9 +4086,20 @@
             drawTextBubble(p3Cx, bubY3 + 2, 'che bono', { boxX: Math.min(W - 26, p3Cx + 12), bg: '#ffe6f3', fg: '#c9186a', heart: true });
           }
         } else if (dogsChasing) {
-          // Mentre Aaron e Thomas corrono, Eleonora urla felicemente "AARON!" e Dalila urla felicemente "THOMAS!"
-          drawTextBubble(p1Cx, bubY1 - 4, 'AARON!', { boxX: p1Cx - 2, bg: '#fff4cc', fg: '#c92244' });
+          // Mentre Aron e Thomas corrono, Eleonora urla felicemente "ARON!" e Dalila urla felicemente "THOMAS!"
+          drawTextBubble(p1Cx, bubY1 - 4, 'ARON!', { boxX: p1Cx - 2, bg: '#fff4cc', fg: '#c92244' });
           drawTextBubble(p3Cx, bubY3 + 2, 'THOMAS!', { boxX: Math.min(W - 24, p3Cx + 12), bg: '#fff4cc', fg: '#8c3b18' });
+        } else if (drinks.tea.thanksTimer > 0 || drinks.cola.thanksTimer > 0 || drinks.ginseng.thanksTimer > 0) {
+          // Le ragazze ringraziano felicemente Marco appena gli porta da bere!
+          if (drinks.tea.thanksTimer > 0) {
+            drawTextBubble(p2Cx, bubY2 + 3, 'GRAZIE!', { boxX: Math.max(24, p2Cx - 14), bg: '#fff4cc', fg: '#9e2038', heart: true });
+          }
+          if (drinks.cola.thanksTimer > 0) {
+            drawTextBubble(p1Cx, bubY1 - 6, 'GRAZIE!', { boxX: p1Cx, bg: '#fff4cc', fg: '#9e2038', heart: true });
+          }
+          if (drinks.ginseng.thanksTimer > 0) {
+            drawTextBubble(p3Cx, bubY3 + 3, 'GRAZIE!', { boxX: Math.min(W - 26, p3Cx + 16), bg: '#fff4cc', fg: '#9e2038', heart: true });
+          }
         } else if (girlsCelebrate) {
           drawSpeechBubble(p2Cx, bubY2, 'laugh', t);
           drawSpeechBubble(p1Cx, bubY1, 'laugh', t);
@@ -4543,7 +4576,7 @@
             friends.skit.kind = null;
             friends.skit.time = 0;
             friends.skit.duration = 0;
-            // Svegliamo Aaron & Thomas facendo alzare la testa!
+            // Svegliamo Aron & Thomas facendo alzare la testa!
             dogs.awakeTimer = 4.5;
             playStepSfx();
             playCatMeowSfx();
@@ -4569,7 +4602,7 @@
           }
         }
 
-        // Aggiorna Aaron (bianco grande) e Thomas (marrone piccolo)!
+        // Aggiorna Aron (bianco grande) e Thomas (marrone piccolo)!
         if (dogs.state === 'approach') {
           // Il cagnolino cliccato mentre riposa corre dritto verso l'altro per farlo ripartire (senza tornare all'albero!)
           dogs.approachTime += dt;
@@ -4595,7 +4628,7 @@
             dogs.barkWho = dogs.chaser === 'white' ? 0 : 1;
             dogs.barkBubbleTimer = 0.45;
             playDogBarkSfx(dogs.chaser === 'brown');
-            showToast(dogs.chaser === 'white' ? 'Aaron rincorre Thomas!' : 'Thomas rincorre Aaron!');
+            showToast(dogs.chaser === 'white' ? 'Aron rincorre Thomas!' : 'Thomas rincorre Aron!');
           }
         } else if (dogs.state === 'chase') {
           dogs.progress += dt * 0.30; // ~3.3s per 1 giro completo!
@@ -4642,11 +4675,11 @@
             dogs.state = 'resting';
             dogs.white.x = dogs.white.restX;
             dogs.white.y = dogs.white.restY;
-            dogs.white.facingRight = true;  // Aaron (basso sinistra) guarda verso il centro!
+            dogs.white.facingRight = true;  // Aron (basso sinistra) guarda verso il centro!
             dogs.brown.x = dogs.brown.restX;
             dogs.brown.y = dogs.brown.restY;
             dogs.brown.facingRight = false; // Thomas (basso destra) guarda verso il centro!
-            showToast('Aaron e Thomas si riposano!');
+            showToast('Aron e Thomas si riposano!');
           }
         }
 
@@ -4808,7 +4841,7 @@
         const x = ((e.clientX - rect.left) / rect.width) * W;
         const y = ((e.clientY - rect.top) / rect.height) * H;
 
-        // Tocco su Aaron (bianco) o Thomas (marrone):
+        // Tocco su Aron (bianco) o Thomas (marrone):
         // - Se dormono sotto l'albero: partono i 2 giri dall'albero!
         // - Se riposano in basso: quello cliccato corre subito dall'altro a rincorrerlo (NON ripartono dall'albero!)
         if (dogs.state === 'sleep_tree' || dogs.state === 'resting') {
@@ -4826,7 +4859,7 @@
               dogs.barkBubbleTimer = 0.5;
               playDogBarkSfx(false);
               setTimeout(() => playDogBarkSfx(true), 160);
-              showToast('AARON! THOMAS! Si inseguono!');
+              showToast('ARON! THOMAS! Si inseguono!');
             } else {
               // Ripartono direttamente dai loro angoli di riposo in basso: il cane cliccato corre a rincorrere l'altro!
               dogs.state = 'approach';
@@ -4839,7 +4872,7 @@
               dogs.barkWho = hitWhite ? 1 : 0;
               dogs.barkBubbleTimer = 0.55;
               playDogBarkSfx(hitWhite);
-              showToast(hitWhite ? 'Aaron corre a rincorrere Thomas!' : 'Thomas corre a rincorrere Aaron!');
+              showToast(hitWhite ? 'Aron corre a rincorrere Thomas!' : 'Thomas corre a rincorrere Aaron!');
             }
             return;
           }
@@ -5002,10 +5035,23 @@
           return;
         }
 
-        // Tocco sul camino -> CADE MARCO DAL CAMINO COL VASSOIO, SPEGNE IL FUOCO E SERVE TUTTE E 3!!
+        // Tocco sul camino -> la prima volta cade Marco e serve tutte e 3; dopo che è già passato, esce solo da destra a salutare!
         if (x >= 74 && x <= 142 && y >= 158 && y <= 226) {
           if (marco.stage === 'idle') {
-            startMarcoScene();
+            if (!marco.hasVisited) {
+              startMarcoScene();
+            } else {
+              // Già passato! Non rifà il giro: ravviva il fuoco e Marco esce solo da destra a salutare!
+              state.fireBoost = 0.7;
+              for (let i = 0; i < 8; i++) spawnSpark(true);
+              spawnTouchEffect(x, y, 'gold');
+              marco.stage = 'peek_wave';
+              marco.timer = 0;
+              marco.x = 218;
+              marco.y = 176;
+              playBoopSfx();
+              showToast('Marco: "Ciao ragazze!"');
+            }
           } else {
             spawnTouchEffect(x, y, 'gold');
           }
