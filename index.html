@@ -1108,10 +1108,12 @@
         },
       };
 
-      // Stato di Marco (cade dal camino spegnendo il fuoco -> 2 rimbalzi sul sedere col vassoio tremante -> consegna i 3 drink -> corsa sul muro attorno al camino -> esce a dx -> dopo 2s rientra solo col busto a salutare!)
+      // Stato di Marco (cade dal camino spegnendo il fuoco -> 2 rimbalzi sul sedere col vassoio tremante -> consegna i 3 drink -> corsa sul muro attorno al camino -> esce a dx -> dopo 2s rientra solo col busto a salutare; il fuoco resta spento finché non clicchi sul camino e Marco lancia un fiammifero da destra; poi saluta da destra, sopra o sinistra!)
       const marco = {
-        stage: 'idle', // 'idle' | 'drop_chimney' | 'bounce_1' | 'bounce_2' | 'stand_steady' | 'deliver_nicole' | 'deliver_eleonora' | 'deliver_dalila' | 'wall_run' | 'exit_right' | 'wait_peek' | 'peek_wave' | 'peek_exit'
-        hasVisited: false, // dopo la prima consegna, cliccare il camino lo fa solo spuntare da destra a salutare!
+        stage: 'idle', // 'idle' | 'drop_chimney' | 'bounce_1' | 'bounce_2' | 'stand_steady' | 'deliver_nicole' | 'deliver_eleonora' | 'deliver_dalila' | 'wall_run' | 'exit_right' | 'wait_peek' | 'peek_wave' | 'peek_exit' | 'match_throw'
+        hasVisited: false,
+        peekSide: 'right', // 'right' | 'left' | 'top'
+        lastPeekSide: '',
         timer: 0,
         x: 85,
         y: 152,
@@ -1123,9 +1125,10 @@
         extinguished: false,
         steadyDinged: false,
         steadySpark: 0,
+        matchThrown: false,
+        match: null,
         smoke: [],
         speedLines: [],
-        relightTimer: 0,
       };
 
       // Stato dei 3 drink consegnati da Marco (tè al limone -> Nicole, Coca-Cola -> Eleonora, ginseng -> Dalila!)
@@ -3147,6 +3150,7 @@
       function startMarcoScene() {
         marco.stage = 'drop_chimney';
         marco.hasVisited = true;
+        marco.peekSide = 'right';
         marco.timer = 0;
         marco.x = 85;
         marco.y = 148;
@@ -3158,10 +3162,34 @@
         marco.extinguished = false;
         marco.steadyDinged = false;
         marco.steadySpark = 0;
-        marco.relightTimer = 0;
+        marco.matchThrown = false;
+        marco.match = null;
         marco.speedLines = [];
         playWhooshSfx();
         showToast('WHOA!! Cade Marco dal camino!!');
+      }
+
+      function startMarcoPeek(forcedSide) {
+        const sides = ['right', 'left', 'top'];
+        let side = forcedSide;
+        if (!side) {
+          const pool = sides.filter(s => s !== marco.lastPeekSide);
+          side = pool[Math.floor(Math.random() * pool.length)];
+        }
+        marco.peekSide = side;
+        marco.lastPeekSide = side;
+        marco.stage = 'peek_wave';
+        marco.timer = 0;
+        if (side === 'right') {
+          marco.x = 218;
+          marco.y = 176;
+        } else if (side === 'left') {
+          marco.x = -40;
+          marco.y = 176;
+        } else {
+          marco.x = 89;
+          marco.y = -46;
+        }
       }
 
       function spawnChimneySmoke(count) {
@@ -3201,19 +3229,43 @@
         if (drinks.cola.thanksTimer > 0)    drinks.cola.thanksTimer = Math.max(0, drinks.cola.thanksTimer - dt);
         if (drinks.ginseng.thanksTimer > 0) drinks.ginseng.thanksTimer = Math.max(0, drinks.ginseng.thanksTimer - dt);
 
-        // Riaccensione dolce del camino dopo che Marco è definitivamente andato via
-        if (marco.stage === 'idle') {
-          if (state.fireOut && marco.relightTimer > 0) {
-            marco.relightTimer -= dt;
-            if (marco.relightTimer <= 0) {
-              state.fireOut = false;
-              state.fireBoost = 0.6;
-              for (let i = 0; i < 8; i++) spawnSpark(true);
-              playFirePopSfx();
-            }
+        // Aggiorna fiammifero lanciato da Marco verso il camino spento
+        if (marco.match) {
+          const m = marco.match;
+          m.t += dt;
+          const p = Math.min(1, m.t / m.dur);
+          m.x = m.startX + (m.targetX - m.startX) * p;
+          m.y = m.startY + (m.targetY - m.startY) * p - Math.sin(p * Math.PI) * 52;
+          m.rot = p * Math.PI * 3.5;
+          if (Math.random() < dt * 42) {
+            m.sparks.push({
+              x: m.x + (Math.random() - 0.5) * 3,
+              y: m.y + (Math.random() - 0.5) * 3,
+              vx: (Math.random() - 0.5) * 16,
+              vy: -8 - Math.random() * 14,
+              life: 0.22 + Math.random() * 0.18,
+              col: Math.random() < 0.45 ? '#fff6b0' : (Math.random() < 0.7 ? '#ff9c38' : '#ff4e26'),
+            });
           }
-          return;
+          for (let i = m.sparks.length - 1; i >= 0; i--) {
+            const sp = m.sparks[i];
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.life -= dt;
+            if (sp.life <= 0) m.sparks.splice(i, 1);
+          }
+          if (p >= 1) {
+            marco.match = null;
+            state.fireOut = false;
+            state.fireBoost = 1.25;
+            for (let i = 0; i < 16; i++) spawnSpark(true);
+            spawnTouchEffect(108, 200, 'gold');
+            playFirePopSfx();
+            showToast('Il fuoco si riaccende!');
+          }
         }
+
+        if (marco.stage === 'idle') return;
 
         const isFourNow = (babbo.stage === 'sit_together' || babbo.stage === 'walk_to_group');
         const nicoleTargetX = isFourNow ? 34 : 50;
@@ -3416,35 +3468,83 @@
         } else if (marco.stage === 'wait_peek') {
           // Aspetta ESATTAMENTE 2.0 secondi dopo essere scomparso!
           if (marco.timer >= 2.0) {
-            marco.stage = 'peek_wave';
-            marco.timer = 0;
-            marco.x = 218;
-            marco.y = 176;
+            startMarcoPeek('right');
             playBoopSfx();
             showToast('Marco: "Ciao ragazze!"');
           }
+        } else if (marco.stage === 'match_throw') {
+          // Marco spunta da destra, lancia un fiammifero acceso nel camino e rientra!
+          if (marco.timer < 0.22) {
+            const slideIn = marco.timer / 0.22;
+            const easeIn = 1 - Math.pow(1 - slideIn, 3);
+            marco.x = 218 + (180 - 218) * easeIn;
+            marco.y = 176;
+          } else if (marco.timer < 0.72) {
+            marco.x = 180;
+            marco.y = 176;
+            if (!marco.matchThrown && marco.timer >= 0.28) {
+              marco.matchThrown = true;
+              marco.match = {
+                t: 0,
+                dur: 0.72,
+                startX: 186,
+                startY: 188,
+                targetX: 108,
+                targetY: 204,
+                x: 186,
+                y: 188,
+                rot: 0,
+                sparks: [],
+              };
+              playMatchStrikeSfx();
+              playWhooshSfx();
+            }
+          } else {
+            const p = Math.min(1, (marco.timer - 0.72) / 0.28);
+            marco.x = 180 + (226 - 180) * (p * p);
+            marco.y = 176;
+            if (p >= 1) {
+              marco.stage = 'idle';
+              marco.timer = 0;
+            }
+          }
         } else if (marco.stage === 'peek_wave') {
-          // Rientra da destra SOLO COL BUSTO per salutare allegro!
+          // Rientra SOLO COL BUSTO da destra, sinistra o sopra per salutare allegro!
           const dur = 1.45;
           const p = Math.min(1, marco.timer / dur);
           const slideIn = Math.min(1, marco.timer / 0.24);
           const easeIn = 1 - Math.pow(1 - slideIn, 3);
-          marco.x = 218 + (180 - 218) * easeIn;
-          marco.y = 176;
+          if (marco.peekSide === 'right') {
+            marco.x = 218 + (180 - 218) * easeIn;
+            marco.y = 176;
+          } else if (marco.peekSide === 'left') {
+            marco.x = -40 + (-2 - (-40)) * easeIn;
+            marco.y = 176;
+          } else {
+            marco.x = 89;
+            marco.y = -46 + (-2 - (-46)) * easeIn;
+          }
           if (p >= 1) {
             marco.stage = 'peek_exit';
             marco.timer = 0;
             playWhooshSfx();
           }
         } else if (marco.stage === 'peek_exit') {
-          // Velocemente se ne va via sempre a destra!
+          // Velocemente se ne va via dallo stesso lato! (Il fuoco resta spento finché non si clicca!)
           const p = Math.min(1, marco.timer / 0.28);
-          marco.x = 180 + (226 - 180) * (p * p);
-          marco.y = 176;
+          if (marco.peekSide === 'right') {
+            marco.x = 180 + (226 - 180) * (p * p);
+            marco.y = 176;
+          } else if (marco.peekSide === 'left') {
+            marco.x = -2 + (-46 - (-2)) * (p * p);
+            marco.y = 176;
+          } else {
+            marco.x = 89;
+            marco.y = -2 + (-50 - (-2)) * (p * p);
+          }
           if (p >= 1) {
             marco.stage = 'idle';
             marco.timer = 0;
-            marco.relightTimer = 2.0; // dopo 2s il camino si riaccende dolcemente!
           }
         }
       }
@@ -3483,6 +3583,33 @@
       }
 
       function drawMarco(t) {
+        // Fiammifero acceso lanciato da Marco verso il camino!
+        if (marco.match) {
+          const m = marco.match;
+          for (const sp of m.sparks) {
+            ctx.globalAlpha = Math.max(0.15, sp.life / 0.4);
+            px(sp.x, sp.y, 1, 1, sp.col);
+          }
+          ctx.globalAlpha = 1;
+          ctx.save();
+          ctx.translate(Math.round(m.x), Math.round(m.y));
+          ctx.rotate(m.rot);
+          // Bastoncino di legno + capocchia rossa + fiammella luminosa
+          ctx.fillStyle = '#9c6634';
+          ctx.fillRect(-4, -1, 7, 2);
+          ctx.fillStyle = '#e0b072';
+          ctx.fillRect(-3, -1, 5, 1);
+          ctx.fillStyle = '#c92a2a';
+          ctx.fillRect(2, -1, 2, 2);
+          ctx.fillStyle = 'rgba(255, 168, 48, 0.35)';
+          ctx.fillRect(1, -4, 6, 6);
+          ctx.fillStyle = '#ff7b24';
+          ctx.fillRect(3, -3, 3, 3);
+          ctx.fillStyle = '#fff39c';
+          ctx.fillRect(3, -2, 2, 2);
+          ctx.restore();
+        }
+
         if (marco.stage === 'idle' || marco.stage === 'wait_peek') return;
 
         // Scie bianche di velocità durante la corsa velocissima!
@@ -3492,19 +3619,64 @@
         }
         ctx.globalAlpha = 1;
 
-        // Rientro solo col busto da destra dello schermo per salutare!
+        // Lancio del fiammifero da destra!
+        if (marco.stage === 'match_throw') {
+          const img = sprites.marco.peekWave;
+          if (img && img.complete && img.naturalWidth > 0) {
+            // Leggero scatto del braccio nel momento del lancio (~0.28s)
+            const flick = (marco.timer >= 0.24 && marco.timer <= 0.42)
+              ? -Math.sin(((marco.timer - 0.24) / 0.18) * Math.PI) * 0.16
+              : 0;
+            ctx.save();
+            ctx.translate(Math.round(marco.x + 36), Math.round(marco.y + 34));
+            if (flick !== 0) ctx.rotate(flick);
+            ctx.drawImage(img, -36, -34, 38, 44);
+            ctx.restore();
+          }
+          // Fiammifero acceso nella mano di Marco un attimo prima di lanciarlo
+          if (!marco.matchThrown) {
+            const mx = Math.round(marco.x + 5);
+            const my = Math.round(marco.y + 13);
+            px(mx, my + 2, 2, 5, '#d8a468');
+            px(mx, my + 1, 2, 2, '#c92a2a');
+            px(mx - 1, my - 2, 4, 3, 'rgba(255, 168, 48, 0.45)');
+            px(mx, my - 2, 2, 3, '#ff8a28');
+            px(mx, my - 1, 1, 2, '#fff5a6');
+          }
+          return;
+        }
+
+        // Rientro solo col busto da destra, sinistra o sopra per salutare!
         if (marco.stage === 'peek_wave' || marco.stage === 'peek_exit') {
           const img = sprites.marco.peekWave;
           if (img && img.complete && img.naturalWidth > 0) {
             const waveTilt = marco.stage === 'peek_wave' ? Math.sin(t * 14) * 0.06 : 0;
             ctx.save();
-            ctx.translate(Math.round(marco.x + 36), Math.round(marco.y + 34));
-            if (waveTilt !== 0) ctx.rotate(waveTilt);
-            ctx.drawImage(img, -36, -34, 38, 44);
+            if (marco.peekSide === 'right') {
+              ctx.translate(Math.round(marco.x + 36), Math.round(marco.y + 34));
+              if (waveTilt !== 0) ctx.rotate(waveTilt);
+              ctx.drawImage(img, -36, -34, 38, 44);
+            } else if (marco.peekSide === 'left') {
+              ctx.translate(Math.round(marco.x + 2), Math.round(marco.y + 34));
+              if (waveTilt !== 0) ctx.rotate(-waveTilt);
+              ctx.scale(-1, 1);
+              ctx.drawImage(img, -36, -34, 38, 44);
+            } else {
+              // Da sopra, a testa in giù che sbuca dal bordo superiore!
+              ctx.translate(Math.round(marco.x + 19), Math.round(marco.y + 22));
+              ctx.rotate(Math.PI + waveTilt);
+              ctx.drawImage(img, -19, -22, 38, 44);
+            }
             ctx.restore();
           }
           if (marco.stage === 'peek_wave') {
-            drawTextBubble(marco.x + 16, marco.y + 2, 'CIAO!', { boxX: Math.min(W - 18, marco.x + 12), bg: '#fff4cc', fg: '#9e2038' });
+            if (marco.peekSide === 'right') {
+              drawTextBubble(marco.x + 16, marco.y + 2, 'CIAO!', { boxX: Math.min(W - 18, marco.x + 12), bg: '#fff4cc', fg: '#9e2038' });
+            } else if (marco.peekSide === 'left') {
+              drawTextBubble(marco.x + 22, marco.y + 2, 'CIAO!', { boxX: Math.max(18, marco.x + 26), bg: '#fff4cc', fg: '#9e2038' });
+            } else {
+              drawTextBubble(marco.x + 19, marco.y + 54, 'CIAO!', { boxX: marco.x + 19, bg: '#fff4cc', fg: '#9e2038' });
+            }
           }
           return;
         }
@@ -5035,20 +5207,28 @@
           return;
         }
 
-        // Tocco sul camino -> la prima volta cade Marco e serve tutte e 3; dopo che è già passato, esce solo da destra a salutare!
+        // Tocco sul camino:
+        // 1) Prima volta -> cade Marco e serve tutte e 3 (il fuoco resta spento)
+        // 2) Fuoco spento -> Marco lancia un fiammifero da destra e ravviva il fuoco
+        // 3) Fuoco acceso dopo che è già passato -> Marco saluta e basta (da destra, sopra o sinistra!)
         if (x >= 74 && x <= 142 && y >= 158 && y <= 226) {
-          if (marco.stage === 'idle') {
+          if (marco.stage === 'idle' && !marco.match) {
             if (!marco.hasVisited) {
               startMarcoScene();
-            } else {
-              // Già passato! Non rifà il giro: ravviva il fuoco e Marco esce solo da destra a salutare!
-              state.fireBoost = 0.7;
-              for (let i = 0; i < 8; i++) spawnSpark(true);
-              spawnTouchEffect(x, y, 'gold');
-              marco.stage = 'peek_wave';
+            } else if (state.fireOut) {
+              marco.stage = 'match_throw';
+              marco.peekSide = 'right';
               marco.timer = 0;
               marco.x = 218;
               marco.y = 176;
+              marco.matchThrown = false;
+              spawnTouchEffect(x, y, 'gold');
+              showToast('Marco lancia un fiammifero!');
+            } else {
+              state.fireBoost = 0.7;
+              for (let i = 0; i < 8; i++) spawnSpark(true);
+              spawnTouchEffect(x, y, 'gold');
+              startMarcoPeek();
               playBoopSfx();
               showToast('Marco: "Ciao ragazze!"');
             }
@@ -6247,6 +6427,29 @@
         env.gain.exponentialRampToValueAtTime(0.001, now + 0.41);
         src.connect(lp); lp.connect(env); env.connect(fxGain);
         src.start(now); src.stop(now + 0.42);
+      }
+
+      function playMatchStrikeSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const len = Math.floor(audioCtx.sampleRate * 0.16);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          d[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI);
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(3400, now);
+        bp.frequency.exponentialRampToValueAtTime(1400, now + 0.15);
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.14, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        src.connect(bp); bp.connect(env); env.connect(fxGain);
+        src.start(now); src.stop(now + 0.16);
       }
 
       function playButtBounceSfx(second) {
