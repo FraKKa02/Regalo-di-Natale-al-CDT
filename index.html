@@ -3390,7 +3390,7 @@
             d.hugCycle = 0;
             d.lastSub = -1;
             spawnGiftParticles(dCx, 272, 'squish_hearts');
-            showToast('Dalila si stringe e stritola il peluche! ♥');
+            showToast('Dalila: "Grazie Franci!" ♥');
           }
         } else if (d.phase === 'hugging') {
           d.timer += dt;
@@ -4931,6 +4931,8 @@
           drawTextBubble(p3Cx, p3DrawY - 2, 'HELLO KITTY!', { boxX: Math.min(W - 30, p3Cx + 4), bg: '#fff4fa', fg: '#c9186a', heart: true });
           drawSpeechBubble(p1Cx, bubY1, 'wow', t);
           if (isFourSeated) drawSpeechBubble(frCx, bubYFr, 'laugh', t);
+        } else if (giftsFlow.dalila.phase === 'hugging' && giftsFlow.dalila.timer < 2.8) {
+          drawTextBubble(p3Cx, bubY3 + 2, 'GRAZIE FRANCI!', { boxX: Math.min(W - 34, p3Cx + 4), bg: '#fff4fa', fg: '#c9186a', heart: true });
         } else if (giftsFlow.dalila.phase === 'hugging' && (giftsFlow.dalila.extraSquish > 0 || (giftsFlow.dalila.hugCycle >= 1.4 && giftsFlow.dalila.hugCycle < 2.8 && giftsFlow.dalila.squishCount <= 2))) {
           drawTextBubble(p3Cx, bubY3 + 2, 'SQUISH!', { boxX: Math.min(W - 26, p3Cx + 10), bg: '#ffe6f3', fg: '#c9186a', heart: true });
         } else if (drinks.tea.thanksTimer > 0 || drinks.cola.thanksTimer > 0 || drinks.ginseng.thanksTimer > 0) {
