@@ -1179,7 +1179,7 @@
         franciThumbsTimer: 0,
         nicole:   { phase: 'none', timer: 0, delay: 0.00, dur: 0.84, color: 'yellow', x: 108, y: 312, rot: 0, wiggle: 0 },
         eleonora: { phase: 'none', timer: 0, delay: 0.16, dur: 0.86, color: 'green',  x: 108, y: 312, rot: 0, wiggle: 0 },
-        dalila:   { phase: 'none', timer: 0, delay: 0.32, dur: 0.86, color: 'red',    x: 108, y: 312, rot: 0, wiggle: 0, hugCycle: 0, squishCount: 0, lastSub: -1, extraSquish: 0 },
+        dalila:   { phase: 'none', timer: 0, delay: 0.32, dur: 0.86, color: 'red',    x: 108, y: 312, rot: 0, wiggle: 0, hugCycle: 0, squishCount: 0, lastSub: -1, extraSquish: 0, replay: false },
         particles: [], // particelle di caricamento, scie, luccichii invitanti sui pacchi, esplosione apertura & cuoricini squish!
       };
 
@@ -3404,6 +3404,7 @@
           }
           if (d.timer >= 3.2) {
             d.phase = 'hugging';
+            d.replay = false;
             d.timer = 0;
             d.hugCycle = 0;
             d.lastSub = -1;
@@ -3441,6 +3442,13 @@
               size: 1,
               col: '#ff6ba8',
             });
+          }
+          // Dopo 2 cicli completi (~8.4s) di coccole/stritolamenti, posa il peluche davanti a sé e torna alla routine normale!
+          if (d.timer >= 8.4 && d.extraSquish <= 0) {
+            d.phase = 'placed';
+            d.timer = 0;
+            playBoopSfx();
+            spawnGiftParticles(dCx, 311, 'catch_red');
           }
         }
       }
@@ -3581,7 +3589,20 @@
           }
         });
 
-        // 3) Pacchi regalo in volo dal sacco verso le mani delle ragazze!
+        // 3) Regali aperti posati davanti alle ragazze sul tappeto (cliccabili per riattivare l'animazione!)
+        if (giftsFlow.dalila.phase === 'placed' && sprites.regali.plush.complete && sprites.regali.plush.naturalWidth > 0) {
+          const px0 = centers.dalila.cx - 8;
+          const py0 = 303;
+          ctx.fillStyle = 'rgba(28, 12, 16, 0.34)';
+          ctx.fillRect(px0 + 2, py0 + 16, 14, 3);
+          ctx.drawImage(sprites.regali.plush, px0, py0, 18, 18);
+          // Piccolo luccichio dolce periodico per mostrare che il peluche è ricliccabile!
+          if (Math.sin(t * 3.4) > 0.78) {
+            px(px0 + 15, py0 + 1, 1, 1, '#fff6b0');
+          }
+        }
+
+        // 4) Pacchi regalo in volo dal sacco verso le mani delle ragazze!
         ['nicole', 'eleonora', 'dalila'].forEach((k) => {
           const g = giftsFlow[k];
           if (g.phase !== 'flying' || g.timer < 0) return;
@@ -4955,8 +4976,8 @@
           drawTextBubble(p3Cx, p3DrawY - 2, 'HELLO KITTY!', { boxX: Math.min(W - 30, p3Cx + 4), bg: '#fff4fa', fg: '#c9186a', heart: true });
           drawSpeechBubble(p1Cx, bubY1, 'wow', t);
           if (isFourSeated) drawSpeechBubble(frCx, bubYFr, 'laugh', t);
-        } else if (giftsFlow.franciThumbsTimer > 0 || (giftsFlow.dalila.phase === 'hugging' && giftsFlow.dalila.timer < 2.8)) {
-          if (giftsFlow.dalila.phase === 'hugging' && giftsFlow.dalila.timer < 2.8) {
+        } else if (giftsFlow.franciThumbsTimer > 0 || (giftsFlow.dalila.phase === 'hugging' && !giftsFlow.dalila.replay && giftsFlow.dalila.timer < 2.8)) {
+          if (giftsFlow.dalila.phase === 'hugging' && !giftsFlow.dalila.replay && giftsFlow.dalila.timer < 2.8) {
             drawTextBubble(p3Cx, bubY3 + 4, 'GRAZIE FRANCI!', { boxX: Math.min(W - 30, p3Cx + 10), bg: '#fff4fa', fg: '#c9186a', heart: true });
           }
           if (isFourSeated && giftsFlow.franciThumbsTimer > 0) {
@@ -5765,6 +5786,25 @@
 
         // Hitbox dinamiche: si adattano sia a 3 ragazze sia a 4 persone con FRANCI seduto tra Eleonora e Dalila!
         const isFour = (babbo.stage === 'sit_together');
+
+        // Tocco sui regali già aperti posati davanti alle ragazze sul tappeto -> riattiva subito l'animazione del regalo!
+        if (giftsFlow.dalila.phase === 'placed') {
+          const dGiftCx = isFour ? 151 : 143;
+          if (x >= dGiftCx - 13 && x <= dGiftCx + 13 && y >= 299 && y <= 325) {
+            friends.skit.kind = null;
+            giftsFlow.dalila.phase = 'hugging';
+            giftsFlow.dalila.replay = true;
+            giftsFlow.dalila.timer = 0;
+            giftsFlow.dalila.hugCycle = 0;
+            giftsFlow.dalila.squishCount = 0;
+            giftsFlow.dalila.lastSub = -1;
+            giftsFlow.dalila.extraSquish = 0;
+            playPlushSquishSfx();
+            spawnGiftParticles(dGiftCx, 288, 'squish_hearts');
+            return;
+          }
+        }
+
         if (y >= 234 && y <= 312) {
           if (isFour) {
             // 1) NICOLE (sinistra, cx = 56)
