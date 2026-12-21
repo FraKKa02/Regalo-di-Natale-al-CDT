@@ -1094,10 +1094,13 @@
           q3: loadSprite('Sprite/Quadri/quadro_3.png'),
         },
         decor: {
-          helloKitty: loadSprite('Sprite/Decorazioni/hello_kitty.png'),
-          kuromi:     loadSprite('Sprite/Decorazioni/kuromi.png'),
-          ferrari:    loadSprite('Sprite/Decorazioni/ferrari.png'),
-          giradischi: loadSprite('Sprite/Decorazioni/giradischi.png'),
+          helloKitty:    loadSprite('Sprite/Decorazioni/hello_kitty.png'),
+          hariboBear:    loadSprite('Sprite/Decorazioni/haribo_bear.png'),
+          kuromi:        loadSprite('Sprite/Decorazioni/kuromi.png'),
+          stockingRed:   loadSprite('Sprite/Decorazioni/stocking_red.png'),
+          stockingGreen: loadSprite('Sprite/Decorazioni/stocking_green.png'),
+          ferrari:       loadSprite('Sprite/Decorazioni/ferrari.png'),
+          giradischi:    loadSprite('Sprite/Decorazioni/giradischi.png'),
         },
         dogs: {
           white: {
@@ -1559,7 +1562,12 @@
         fireBoost: 0,     // fiammata extra quando si tocca il camino
         fireOut: false,   // spento quando cade Marco dal camino!
         hkHop: 0,         // saltello tenero Hello Kitty sul camino
+        hariboHop: 0,     // saltello allegro Orsetto Haribo sul camino
         kuHop: 0,         // saltello dispettoso Kuromi sul camino
+        stockingLAmp: 0,  // dondolio pendolo calza rossa sinistra
+        stockingLPhase: 0,
+        stockingRAmp: 0,  // dondolio pendolo calza verde destra
+        stockingRPhase: 0,
         ferrariRev: 0,    // sgasata VROOOM della piccola Ferrari!
         // Stato nuovo effetto neon: SOLO la lettera H salta perdendo la luce
         hOutageTimer: 2.1,
@@ -2352,28 +2360,36 @@
         px(138, 141, 4, 7, '#f5ebd6');
         px(139, 138, 2, 3, Math.sin(t * 9.5 + 3) > 0 ? '#ffe566' : '#ff9922');
 
-        // Pupazzi di Hello Kitty e Kuromi seduti sopra la mensola del camino!
-        const hkDy = state.hkHop > 0 ? -Math.round(Math.sin(state.hkHop * Math.PI) * 4) : 0;
-        const kuDy = state.kuHop > 0 ? -Math.round(Math.sin(state.kuHop * Math.PI) * 4) : 0;
+        // Pupazzi di Hello Kitty, Orsetto giallo Haribo e Kuromi sopra la mensola del camino (tutti 18x20)!
+        const hkDy     = state.hkHop > 0 ? -Math.round(Math.sin(state.hkHop * Math.PI) * 4) : 0;
+        const hariboDy = state.hariboHop > 0 ? -Math.round(Math.sin(state.hariboHop * Math.PI) * 4) : 0;
+        const kuDy     = state.kuHop > 0 ? -Math.round(Math.sin(state.kuHop * Math.PI) * 4) : 0;
         ctx.fillStyle = 'rgba(24, 10, 12, 0.35)';
-        ctx.fillRect(88, 147, 12, 2);
-        ctx.fillRect(116, 147, 12, 2);
+        ctx.fillRect(83, 147, 12, 2);
+        ctx.fillRect(102, 147, 12, 2);
+        ctx.fillRect(121, 147, 12, 2);
         if (sprites.decor.helloKitty.complete && sprites.decor.helloKitty.naturalWidth > 0) {
-          ctx.drawImage(sprites.decor.helloKitty, 85, 129 + hkDy, 18, 20);
+          ctx.drawImage(sprites.decor.helloKitty, 80, 129 + hkDy, 18, 20);
+        }
+        if (sprites.decor.hariboBear.complete && sprites.decor.hariboBear.naturalWidth > 0) {
+          ctx.drawImage(sprites.decor.hariboBear, 99, 129 + hariboDy, 18, 20);
         }
         if (sprites.decor.kuromi.complete && sprites.decor.kuromi.naturalWidth > 0) {
-          ctx.drawImage(sprites.decor.kuromi, 113, 129 + kuDy, 18, 20);
+          ctx.drawImage(sprites.decor.kuromi, 118, 129 + kuDy, 18, 20);
         }
 
-        // Calze natalizie appese ai lati della mensola (non coprono il fuoco)
-        function drawStocking(sx, sy, mainC, trimC) {
-          px(sx, sy, 6, 3, trimC);         // polsino bianco
-          px(sx + 1, sy + 3, 5, 8, mainC); // gamba
-          px(sx - 1, sy + 9, 7, 4, mainC); // piede
-          px(sx - 1, sy + 10, 2, 2, trimC);// punta
+        // Calze natalizie grandi & dettagliate (LibreSprite 13x19) appese ai lati della mensola, dondolano se cliccate!
+        function drawHangingStocking(img, pivotX, pivotY, amp, phase) {
+          if (!img || !img.complete || !img.naturalWidth) return;
+          const angle = amp > 0.005 ? Math.sin(phase) * amp : Math.sin(t * 1.4 + pivotX) * 0.015;
+          ctx.save();
+          ctx.translate(pivotX, pivotY);
+          ctx.rotate(angle);
+          ctx.drawImage(img, -7, 0, 13, 19);
+          ctx.restore();
         }
-        drawStocking(76, 157, '#c72636', '#f2e8dc');
-        drawStocking(133, 157, '#22693e', '#f2e8dc');
+        drawHangingStocking(sprites.decor.stockingRed,   78, 155, state.stockingLAmp, state.stockingLPhase);
+        drawHangingStocking(sprites.decor.stockingGreen, 138, 155, state.stockingRAmp, state.stockingRPhase);
 
         // --- BOCCA DEL CAMINO & FUOCO ANIMATO ---
         const fx = 86;
@@ -5103,7 +5119,16 @@
           state.fireBoost = Math.max(0, state.fireBoost - dt * 0.7);
         }
         if (state.hkHop > 0) state.hkHop = Math.max(0, state.hkHop - dt * 2.4);
+        if (state.hariboHop > 0) state.hariboHop = Math.max(0, state.hariboHop - dt * 2.4);
         if (state.kuHop > 0) state.kuHop = Math.max(0, state.kuHop - dt * 2.4);
+        if (state.stockingLAmp > 0) {
+          state.stockingLPhase += dt * 11.5;
+          state.stockingLAmp = Math.max(0, state.stockingLAmp - dt * 0.19);
+        }
+        if (state.stockingRAmp > 0) {
+          state.stockingRPhase += dt * 11.5;
+          state.stockingRAmp = Math.max(0, state.stockingRAmp - dt * 0.19);
+        }
         if (state.ferrariRev > 0) state.ferrariRev = Math.max(0, state.ferrariRev - dt * 1.1);
 
         // Timer nuovo effetto neon: SOLO la lettera H salta perdendo la luce
@@ -5923,19 +5948,43 @@
           return;
         }
 
-        // Tocco su Hello Kitty e Kuromi sopra il camino + piccola Ferrari!
-        if (x >= 83 && x <= 105 && y >= 127 && y <= 150) {
+        // Tocco su Hello Kitty, Orsetto Haribo e Kuromi sopra il camino + calze dondolanti + piccola Ferrari!
+        if (x >= 79 && x <= 97 && y >= 127 && y <= 150) {
           state.hkHop = 1.0;
-          spawnTouchEffect(94, 136, 'heart');
+          spawnTouchEffect(89, 136, 'heart');
           playBoopSfx();
           showToast('Hello Kitty! ♥');
           return;
         }
-        if (x >= 111 && x <= 133 && y >= 127 && y <= 150) {
+        if (x >= 98 && x <= 117 && y >= 127 && y <= 150) {
+          state.hariboHop = 1.0;
+          spawnTouchEffect(108, 136, 'gold');
+          playBoopSfx();
+          showToast('Orsetto Haribo! ♥');
+          return;
+        }
+        if (x >= 118 && x <= 137 && y >= 127 && y <= 150) {
           state.kuHop = 1.0;
-          spawnTouchEffect(122, 136, 'pink');
+          spawnTouchEffect(127, 136, 'pink');
           playBoopSfx();
           showToast('Kuromi! ♥');
+          return;
+        }
+        // Tocco sulle 2 calze natalizie grandi appese al camino -> dondolano con tintinnio!
+        if (x >= 70 && x <= 85 && y >= 154 && y <= 176) {
+          state.stockingLAmp = 0.44;
+          state.stockingLPhase = 0;
+          spawnTouchEffect(78, 166, 'gold');
+          playSnowChimeSfx();
+          showToast('Calza natalizia rossa! 🧦✨');
+          return;
+        }
+        if (x >= 131 && x <= 146 && y >= 154 && y <= 176) {
+          state.stockingRAmp = 0.44;
+          state.stockingRPhase = Math.PI;
+          spawnTouchEffect(138, 166, 'tree');
+          playSnowChimeSfx();
+          showToast('Calza natalizia verde! 🧦✨');
           return;
         }
         // Tocco sul giradischi a destra del camino -> apre il selettore dei 4 vinili!
