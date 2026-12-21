@@ -1063,6 +1063,7 @@
           backPullPants: loadSprite('Sprite/Babbo/back_pull_pants.png'),
           drag1: loadSprite('Sprite/Babbo/drag_1.png'),
           drag2: loadSprite('Sprite/Babbo/drag_2.png'),
+          tossWindup: loadSprite('Sprite/Babbo/toss_windup.png'),
           toss: loadSprite('Sprite/Babbo/toss.png'),
           santaWalk1: loadSprite('Sprite/Babbo/santa_walk_1.png'),
           santaWalk2: loadSprite('Sprite/Babbo/santa_walk_2.png'),
@@ -1251,7 +1252,8 @@
         sackScaleX: 0,
         sackScaleY: 0,
         sackCurX: 236,
-        sackCurBottom: 294,
+        sackCurBottom: 266,
+        sackRot: 0,
         sackX: 86,       // al centro della stanza davanti a tutte (centro x = 108, y = 304..346!)
         sackY: 304,
         giftsOpened: false,
@@ -3030,9 +3032,17 @@
           dx = straining ? -1 : 0;
           dy = straining ? 1 : 0;
         } else if (babbo.stage === 'toss_sack') {
-          // Franci lancia il sacco al centro della stanza davanti a tutte!
-          img = babbo.stageTime < 0.72 ? sprites.babbo.toss : sprites.babbo.santaIdle;
-          dy = babbo.stageTime < 0.35 ? -2 : 0;
+          // Franci carica a mano il sacco (windup) e poi lo lancia in avanti-sinistra verso il centro!
+          if (babbo.stageTime < 0.36) {
+            img = sprites.babbo.tossWindup;
+            dy = 1;
+          } else if (babbo.stageTime < 1.15) {
+            img = sprites.babbo.toss;
+            dx = -2;
+            dy = babbo.stageTime < 0.62 ? -2 : 0;
+          } else {
+            img = sprites.babbo.santaIdle;
+          }
         } else if (babbo.stage === 'walk_to_group') {
           // Franci (vestito da Babbo!) cammina fino a mettersi tra Eleonora e Dalila!
           img = Math.floor(t * 4.8) % 2 === 0 ? sprites.babbo.santaWalk1 : sprites.babbo.santaWalk2;
@@ -3054,21 +3064,6 @@
             const lookX = (dogs.white.x + dogs.brown.x) * 0.5 + 14;
             const lookY = (dogs.white.y + dogs.brown.y) * 0.5 + 10;
             drawGazeEyes(Math.round(babbo.x + dx), Math.round(babbo.y + dy), 17, 26, 19, lookX, lookY);
-          }
-        }
-
-        // Corda dorata tesa tra le mani di Franci e il collo del sacco pesante mentre lo trascina!
-        if (babbo.stage === 'drag_sack' && babbo.sackVisible) {
-          const x0 = Math.round(babbo.x + dx + 42);
-          const y0 = Math.round(babbo.y + dy + 41);
-          const x1 = Math.round(babbo.sackCurX - 6);
-          const y1 = Math.round(babbo.sackCurBottom - 26);
-          const steps = Math.max(4, Math.hypot(x1 - x0, y1 - y0));
-          for (let i = 0; i <= steps; i++) {
-            const rx = Math.round(x0 + ((x1 - x0) * i) / steps);
-            const ry = Math.round(y0 + ((y1 - y0) * i) / steps);
-            px(rx, ry, 2, 1, '#f5c642');
-            px(rx, ry + 1, 2, 1, '#a67018');
           }
         }
 
@@ -3505,8 +3500,12 @@
         // Ombra morbida sotto il sacco (a terra durante il volo del lancio e una volta arrivato al centro!)
         let shadowY = botY;
         if (babbo.stage === 'toss_sack') {
-          const p = Math.min(1, babbo.stageTime / 1.35);
-          shadowY = 294 + (babbo.sackY + 42 - 294) * Math.min(1, p / 0.78);
+          if (babbo.stageTime < 0.36) {
+            shadowY = 266;
+          } else {
+            const fp = Math.min(1, (babbo.stageTime - 0.36) / 0.96);
+            shadowY = 266 + (babbo.sackY + 42 - 266) * fp;
+          }
         }
         ctx.fillStyle = 'rgba(26, 10, 14, 0.36)';
         ctx.fillRect(Math.floor(cx - sw * 0.42), Math.floor(shadowY - 3), Math.floor(sw * 0.84), 4);
@@ -3519,13 +3518,21 @@
         }
 
         if (sackImg && sackImg.complete && sackImg.naturalWidth > 0) {
-          ctx.drawImage(
-            sackImg,
-            Math.round(cx - sw / 2),
-            Math.round(botY - sh),
-            sw,
-            sh
-          );
+          if (babbo.sackRot && Math.abs(babbo.sackRot) > 0.005) {
+            ctx.save();
+            ctx.translate(Math.round(cx), Math.round(botY - sh * 0.5));
+            ctx.rotate(babbo.sackRot);
+            ctx.drawImage(sackImg, Math.round(-sw / 2), Math.round(-sh / 2), sw, sh);
+            ctx.restore();
+          } else {
+            ctx.drawImage(
+              sackImg,
+              Math.round(cx - sw / 2),
+              Math.round(botY - sh),
+              sw,
+              sh
+            );
+          }
         }
 
         // Scintillii dorati sul sacco pieno prima del lancio!
@@ -5310,7 +5317,7 @@
               babbo.stageTime = 0;
             }
           } else if (babbo.stage === 'fetch_sack') {
-            const edgeX = 188;
+            const edgeX = 178;
             babbo.x = Math.min(edgeX, babbo.x + dt * 38);
             babbo.stepSfxTimer -= dt;
             if (babbo.stepSfxTimer <= 0) {
@@ -5325,17 +5332,16 @@
               babbo.sackVisible = true;
               babbo.sackScaleX = 1.0;
               babbo.sackScaleY = 1.0;
-              babbo.sackCurX = 236;
-              babbo.sackCurBottom = 294;
+              babbo.sackCurX = edgeX + 52;
+              babbo.sackCurBottom = 266;
+              babbo.sackRot = 0;
               playHeavyDragSfx();
             }
           } else if (babbo.stage === 'drag_sack') {
-            // Trascina il sacco pesante da destra vicino a sé (236 -> 182)
+            // Franci afferra A MANO la bocca del sacco (zero corda!) e lo trascina pesantemente da destra!
             const total = 3.0;
             const p = Math.min(1, babbo.stageTime / total);
-            const startSackX = 236;
-            const endSackX = 182;
-            const floorY = 294;
+            const floorY = 266;
 
             const segIdx = Math.min(2, Math.floor(p * 3));
             const sub = (p * 3) - segIdx;
@@ -5345,48 +5351,59 @@
             if (segIdx > babbo.tugStep && p < 0.95) {
               babbo.tugStep = segIdx;
               playHeavyDragSfx();
-              spawnTouchEffect(babbo.sackCurX + 12, floorY - 4, 'gold');
+              spawnTouchEffect(babbo.sackCurX + 10, floorY - 4, 'gold');
             }
 
-            babbo.sackCurX = startSackX + (endSackX - startSackX) * dragProg;
-            babbo.sackCurBottom = floorY;
             const straining = sub < 0.62 && p < 0.94;
-            babbo.sackScaleX = straining ? 1.05 : 1.0;
-            babbo.sackScaleY = straining ? 0.95 : 1.0;
-            babbo.x = 188 - 28 * dragProg;
+            babbo.x = 178 - 30 * dragProg; // 178 -> 148
+            // La bocca del sacco resta agganciata direttamente nelle mani di Franci!
+            babbo.sackCurX = babbo.x + 52;
+            babbo.sackCurBottom = floorY;
+            babbo.sackScaleX = straining ? 1.06 : 1.0;
+            babbo.sackScaleY = straining ? 0.94 : 1.0;
+            babbo.sackRot = straining ? -0.15 : -0.04;
 
             if (p >= 1) {
-              babbo.x = 160;
+              babbo.x = 148;
               babbo.sackScaleX = 1.0;
               babbo.sackScaleY = 1.0;
-              babbo.sackCurX = endSackX;
+              babbo.sackCurX = 200;
               babbo.sackCurBottom = floorY;
+              babbo.sackRot = 0;
               babbo.stage = 'toss_sack';
               babbo.stageTime = 0;
               playSackPullSfx();
             }
           } else if (babbo.stage === 'toss_sack') {
-            // Lancia il sacco in un bell'arco al CENTRO della stanza davanti a tutte (182, 294 -> 108, 346)!
-            const total = 1.35;
-            const p = Math.min(1, babbo.stageTime / total);
-            const startX = 182, startY = 294;
+            // 1) Solleva il sacco a mano (0..0.36s) -> 2) Lo lancia in arco a mano verso il centro (0.36..1.32s) -> 3) Rimbalzo elastico (1.32..1.65s)!
+            const total = 1.65;
             const endX = babbo.sackX + 22;   // 108 (centro stanza!)
             const endY = babbo.sackY + 42;   // 346 (davanti a tutte!)
 
-            if (p < 0.78) {
-              const a = p / 0.78;
-              babbo.sackCurX = startX + (endX - startX) * a;
-              const linY = startY + (endY - startY) * a;
-              babbo.sackCurBottom = linY - Math.sin(a * Math.PI) * 34;
-              babbo.sackScaleX = 0.96 + Math.sin(a * Math.PI) * 0.1;
+            if (babbo.stageTime < 0.36) {
+              const w = babbo.stageTime / 0.36;
+              const we = 1 - Math.pow(1 - w, 2);
+              babbo.sackCurX = 200 + (182 - 200) * we;
+              babbo.sackCurBottom = 266 + (248 - 266) * we;
+              babbo.sackScaleX = 0.96;
+              babbo.sackScaleY = 1.05;
+              babbo.sackRot = 0.14 * we;
+            } else if (babbo.stageTime < 1.32) {
+              const a = (babbo.stageTime - 0.36) / 0.96;
+              babbo.sackCurX = 182 + (endX - 182) * a;
+              const linY = 248 + (endY - 248) * a;
+              babbo.sackCurBottom = linY - Math.sin(a * Math.PI) * 38;
+              babbo.sackScaleX = 0.96 + Math.sin(a * Math.PI) * 0.10;
               babbo.sackScaleY = 1.04 - Math.sin(a * Math.PI) * 0.08;
+              babbo.sackRot = -0.34 * Math.sin(a * Math.PI);
             } else {
               // Atterraggio con morbido rimbalzo elastico al centro!
-              const b = (p - 0.78) / 0.22;
+              const b = Math.min(1, (babbo.stageTime - 1.32) / 0.33);
               babbo.sackCurX = endX;
               babbo.sackCurBottom = endY;
               babbo.sackScaleX = 1.0 + Math.sin(b * Math.PI) * 0.16;
               babbo.sackScaleY = 1.0 - Math.sin(b * Math.PI) * 0.14;
+              babbo.sackRot = 0;
               if (!babbo.giftsOpened && b < 0.25 && !giftsBtn.classList.contains('visible')) {
                 spawnTouchEffect(endX, endY - 16, 'tree');
                 playSantaRevealSfx();
@@ -5394,20 +5411,21 @@
               }
             }
 
-            if (p >= 1) {
+            if (babbo.stageTime >= total) {
               babbo.sackScaleX = 1.0;
               babbo.sackScaleY = 1.0;
               babbo.sackCurX = endX;
               babbo.sackCurBottom = endY;
+              babbo.sackRot = 0;
               babbo.stage = 'walk_to_group';
               babbo.stageTime = 0;
             }
           } else if (babbo.stage === 'walk_to_group') {
-            // Franci raggiunge le ragazze e si posiziona tra Eleonora e Dalila (x: 160 -> 96, y: 190 -> 240)!
+            // Franci raggiunge le ragazze e si posiziona tra Eleonora e Dalila (x: 148 -> 96, y: 190 -> 240)!
             const total = 1.45;
             const p = Math.min(1, babbo.stageTime / total);
             const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-            babbo.x = 160 + (96 - 160) * ease;
+            babbo.x = 148 + (96 - 148) * ease;
             babbo.y = 190 + (240 - 190) * ease;
             babbo.stepSfxTimer -= dt;
             if (babbo.stepSfxTimer <= 0) {
