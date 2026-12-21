@@ -3205,7 +3205,6 @@
         giftsFlow.sackTimer = 0;
         giftsFlow.allCaughtNotified = false;
         playSackChargeSfx();
-        showToast('Il sacco si sta caricando... ✨🎁');
       }
 
       function startDalilaUnbox() {
@@ -3217,7 +3216,6 @@
         giftsFlow.dalila.lastSub = -1;
         playUnwrapSfx();
         spawnGiftParticles(151, 286, 'unwrap');
-        showToast('Dalila apre il suo pacco rosso! 🎁✨');
       }
 
       function updateGiftsFlow(dt) {
@@ -3384,7 +3382,6 @@
             playPlushRevealFanfareSfx();
             playGiggleSfx(3);
             spawnGiftParticles(dCx, 246, 'reveal_triumph');
-            showToast('Dalila trova il peluche Hello Kitty!! ♥✨');
           }
         } else if (d.phase === 'lifting') {
           d.timer += dt;
@@ -3748,7 +3745,6 @@
         marco.match = null;
         marco.speedLines = [];
         playWhooshSfx();
-        showToast('WHOA!! Cade Marco dal camino!!');
       }
 
       function startMarcoPeek(forcedSide) {
@@ -3843,7 +3839,6 @@
             for (let i = 0; i < 16; i++) spawnSpark(true);
             spawnTouchEffect(108, 200, 'gold');
             playFirePopSfx();
-            showToast('Il fuoco si riaccende!');
           }
         }
 
@@ -3921,7 +3916,6 @@
             marco.startX = marco.x;
             marco.startY = marco.y;
             playWhooshSfx();
-            showToast('Marco serve tè al limone, Coca-Cola e ginseng!');
           }
         } else if (marco.stage === 'deliver_nicole') {
           // Corre veloce da Nicole per consegnare il tè al limone in vetro!
@@ -4052,7 +4046,6 @@
           if (marco.timer >= 2.0) {
             startMarcoPeek('right');
             playBoopSfx();
-            showToast('Marco: "Ciao ragazze!"');
           }
         } else if (marco.stage === 'match_throw') {
           // Marco spunta da destra, lancia un fiammifero acceso nel camino e rientra!
@@ -5282,7 +5275,6 @@
               babbo.x = targetX;
               babbo.stage = 'turn_back';
               babbo.stageTime = 0;
-              showToast('Franci si gira di nascosto...');
             }
           } else if (babbo.stage === 'turn_back') {
             if (babbo.stageTime >= 1.0) {
@@ -5290,13 +5282,11 @@
               babbo.stageTime = 0;
               spawnTouchEffect(babbo.x + 23, babbo.y + 10, 'gold');
               playBoopSfx();
-              showToast('Mette cappello e barba!');
             }
           } else if (babbo.stage === 'put_hat_beard') {
             if (babbo.stageTime >= 1.1) {
               babbo.stage = 'fetch_sack';
               babbo.stageTime = 0;
-              showToast('Va a prendere il sacco da destra...');
             }
           } else if (babbo.stage === 'fetch_sack') {
             const edgeX = 188;
@@ -5317,7 +5307,6 @@
               babbo.sackCurX = 236;
               babbo.sackCurBottom = 294;
               playHeavyDragSfx();
-              showToast('Franci trascina il sacco pesantissimo!!');
             }
           } else if (babbo.stage === 'drag_sack') {
             // Trascina il sacco pesante da destra vicino a sé (236 -> 182)
@@ -5354,7 +5343,6 @@
               babbo.stage = 'toss_sack';
               babbo.stageTime = 0;
               playSackPullSfx();
-              showToast('Franci lancia il sacco al centro!!');
             }
           } else if (babbo.stage === 'toss_sack') {
             // Lancia il sacco in un bell'arco al CENTRO della stanza davanti a tutte (182, 294 -> 108, 346)!
@@ -5392,7 +5380,6 @@
               babbo.sackCurBottom = endY;
               babbo.stage = 'walk_to_group';
               babbo.stageTime = 0;
-              showToast('Franci raggiunge le ragazze!');
             }
           } else if (babbo.stage === 'walk_to_group') {
             // Franci raggiunge le ragazze e si posiziona tra Eleonora e Dalila (x: 160 -> 96, y: 190 -> 240)!
@@ -5417,7 +5404,6 @@
               if (drinks.tea.delivered || drinks.cola.delivered || drinks.ginseng.delivered) {
                 playGlassClinkSfx();
               }
-              showToast('Tutti seduti a chiacchierare con Franci!');
             }
           }
         }
@@ -5461,7 +5447,6 @@
             cat.y = 162;
             playTreeRustleSfx();
             spawnTouchEffect(56, 166, 'tree');
-            showToast('Esce un gattino dall\'albero!');
           }
         } else if (cat.state === 'falling') {
           cat.timer += dt;
@@ -5487,7 +5472,6 @@
             spawnPop(73, 244, 'heart');
             spawnPop(108, 238, 'heart');
             spawnPop(143, 244, 'heart');
-            showToast('MIAO! "VITA!" — Dalila: "PUTTANA!" ♥');
           }
         } else if (cat.state === 'meow') {
           cat.timer += dt;
@@ -5501,7 +5485,6 @@
             cat.timer = 0;
             cat.x = 96;
             cat.y = 214;
-            showToast('La gattina si è addormentata sotto al camino ♥');
           }
         }
 
@@ -5801,7 +5784,6 @@
               spawnPop(87, 240, 'heart');
               spawnPop(151, 246, 'heart');
               playNicoleHunkSfx();
-              showToast('Nicole mostra la foto... "che bono"!');
               return;
             }
             // 2) ELEONORA (centro-sinistra, cx = 87)
@@ -5819,7 +5801,6 @@
               friends.skit.duration = 4.2;
               spawnTouchEffect(87, 250, 'gold');
               playEleonoraScreamSfx();
-              showToast('ELEONOO!!');
               return;
             }
             // 3) FRANCI (centro-destra tra Eleonora e Dalila, cx = 119) -> tutte e 3 gli toccano il petto ridendo + urletto!
@@ -5829,7 +5810,6 @@
               friends.skit.duration = 4.8;
               spawnTouchEffect(119, 280, 'heart');
               playFranciShriekSfx();
-              showToast('AIIH! Tutte e 3 toccano il petto a Franci!');
               return;
             }
             // 4) DALILA (destra, cx = 151)
@@ -5847,7 +5827,6 @@
                 playPlushSquishSfx();
                 playGiggleSfx(3);
                 spawnGiftParticles(151, 272, 'squish_hearts');
-                showToast('SQUISH!! Dalila adora il suo peluche Hello Kitty! ♥');
                 return;
               }
               friends.skit.kind = 'dalila_opera';
@@ -5855,7 +5834,6 @@
               friends.skit.duration = 4.6;
               spawnTouchEffect(151, 250, 'gold');
               playDalilaOperaSfx();
-              showToast('Dalila canta in lirico... "la liricae"!');
               return;
             }
           } else {
@@ -5876,7 +5854,6 @@
               spawnPop(108, 240, 'heart');
               spawnPop(143, 246, 'heart');
               playNicoleHunkSfx();
-              showToast('Nicole mostra la foto... "che bono"!');
               return;
             }
             // 2) Tocco su ELEONORA (centro) -> si alza e URLA, Nicole & Dalila si tappano le orecchie ridendo "ELEONOO!"
@@ -5894,7 +5871,6 @@
               friends.skit.duration = 4.2;
               spawnTouchEffect(108, 250, 'gold');
               playEleonoraScreamSfx();
-              showToast('ELEONOO!!');
               return;
             }
             // 3) Tocco su DALILA (destra) -> canta in lirico + Nicole & Eleonora stupefatte "la liricae"!
@@ -5908,7 +5884,6 @@
                 playPlushSquishSfx();
                 playGiggleSfx(3);
                 spawnGiftParticles(143, 272, 'squish_hearts');
-                showToast('SQUISH!! Dalila adora il suo peluche Hello Kitty! ♥');
                 return;
               }
               friends.skit.kind = 'dalila_opera';
@@ -5916,7 +5891,6 @@
               friends.skit.duration = 4.6;
               spawnTouchEffect(143, 250, 'gold');
               playDalilaOperaSfx();
-              showToast('Dalila canta in lirico... "la liricae"!');
               return;
             }
           }
@@ -5948,21 +5922,18 @@
           state.hkHop = 1.0;
           spawnTouchEffect(89, 136, 'heart');
           playBoopSfx();
-          showToast('Hello Kitty! ♥');
           return;
         }
         if (x >= 98 && x <= 117 && y >= 127 && y <= 150) {
           state.hariboHop = 1.0;
           spawnTouchEffect(108, 136, 'gold');
           playBoopSfx();
-          showToast('Orsetto Haribo! ♥');
           return;
         }
         if (x >= 118 && x <= 137 && y >= 127 && y <= 150) {
           state.kuHop = 1.0;
           spawnTouchEffect(127, 136, 'pink');
           playBoopSfx();
-          showToast('Kuromi! ♥');
           return;
         }
         // Tocco sulle 2 calze natalizie grandi appese al camino -> dondolano con tintinnio!
@@ -5971,7 +5942,6 @@
           state.stockingLPhase = 0;
           spawnTouchEffect(78, 166, 'gold');
           playSnowChimeSfx();
-          showToast('Calza natalizia rossa! 🧦✨');
           return;
         }
         if (x >= 131 && x <= 146 && y >= 154 && y <= 176) {
@@ -5979,7 +5949,6 @@
           state.stockingRPhase = Math.PI;
           spawnTouchEffect(138, 166, 'tree');
           playSnowChimeSfx();
-          showToast('Calza natalizia verde! 🧦✨');
           return;
         }
         // Tocco sul giradischi a destra del camino -> apre il selettore dei 4 vinili!
@@ -5993,7 +5962,6 @@
           state.ferrariRev = 1.0;
           spawnTouchEffect(193, 218, 'gold');
           playFerrariRevSfx();
-          showToast('VROOOM! Mini Ferrari!');
           return;
         }
 
@@ -6024,7 +5992,6 @@
           dogs.awakeTimer = 4.2;
           spawnTouchEffect(cat.x + 12, cat.y + 10, 'heart');
           playCatMeowSfx();
-          showToast('MIAO! "VITA!" — Dalila: "PUTTANA!" ♥');
           return;
         }
 
@@ -6044,14 +6011,12 @@
               marco.y = 176;
               marco.matchThrown = false;
               spawnTouchEffect(x, y, 'gold');
-              showToast('Marco lancia un fiammifero!');
             } else {
               state.fireBoost = 0.7;
               for (let i = 0; i < 8; i++) spawnSpark(true);
               spawnTouchEffect(x, y, 'gold');
               startMarcoPeek();
               playBoopSfx();
-              showToast('Marco: "Ciao ragazze!"');
             }
           } else {
             spawnTouchEffect(x, y, 'gold');
@@ -6069,7 +6034,6 @@
             cat.leafTimer = 0.05;
             spawnTouchEffect(x, y, 'tree');
             playTreeRustleSfx();
-            showToast("L'albero si sta scuotendo...");
             return;
           }
           if (cat.state === 'tree_shake') {
@@ -8241,7 +8205,6 @@
         photoModalImg.alt = title;
         photoModalTitle.textContent = title;
         photoModal.classList.add('visible');
-        showToast(title);
       }
 
       if (photoModal) {
@@ -8291,7 +8254,6 @@
         babbo.sackScaleY = 0;
         playGiggleSfx(1);
         setTimeout(() => playGiggleSfx(3), 180);
-        showToast('Sta arrivando Babbo!');
       });
 
       giftsBtn.addEventListener('click', (e) => {
