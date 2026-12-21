@@ -1071,6 +1071,7 @@
           sitLaugh: loadSprite('Sprite/Babbo/sit_laugh.png'),
           sitCrossedScream: loadSprite('Sprite/Babbo/sit_crossed_scream.png'),
           sitHeartEyes: loadSprite('Sprite/Babbo/sit_heart_eyes.png'),
+          sitThumbsUp: loadSprite('Sprite/Babbo/sit_thumbs_up.png'),
           pullPants: loadSprite('Sprite/Babbo/pull_pants.png'),
           santaIdle: loadSprite('Sprite/Babbo/santa_idle.png'),
           sack: loadSprite('Sprite/Babbo/sack.png'),
@@ -1172,6 +1173,7 @@
         sackPhase: 'idle', // 'idle' | 'charging' | 'launching' | 'empty'
         sackTimer: 0,
         allCaughtNotified: false,
+        franciThumbsTimer: 0,
         nicole:   { phase: 'none', timer: 0, delay: 0.00, dur: 0.84, color: 'yellow', x: 108, y: 312, rot: 0, wiggle: 0 },
         eleonora: { phase: 'none', timer: 0, delay: 0.16, dur: 0.86, color: 'green',  x: 108, y: 312, rot: 0, wiggle: 0 },
         dalila:   { phase: 'none', timer: 0, delay: 0.32, dur: 0.86, color: 'red',    x: 108, y: 312, rot: 0, wiggle: 0, hugCycle: 0, squishCount: 0, lastSub: -1, extraSquish: 0 },
@@ -3203,6 +3205,9 @@
       }
 
       function updateGiftsFlow(dt) {
+        if (giftsFlow.franciThumbsTimer > 0) {
+          giftsFlow.franciThumbsTimer = Math.max(0, giftsFlow.franciThumbsTimer - dt);
+        }
         // 1) Aggiorna particelle dedicate ai regali
         for (let i = giftsFlow.particles.length - 1; i >= 0; i--) {
           const p = giftsFlow.particles[i];
@@ -3389,8 +3394,11 @@
             d.timer = 0;
             d.hugCycle = 0;
             d.lastSub = -1;
+            giftsFlow.franciThumbsTimer = 3.0;
+            playGiggleSfx(4);
             spawnGiftParticles(dCx, 272, 'squish_hearts');
-            showToast('Dalila: "Grazie Franci!" ♥');
+            spawnTouchEffect(119, 272, 'gold');
+            showToast('Dalila: "Grazie Franci!" — Franci: "Buon Natale!" ♥');
           }
         } else if (d.phase === 'hugging') {
           d.timer += dt;
@@ -4713,6 +4721,9 @@
             frImg = sprites.babbo.sitIdle;
           } else if (activeSkit === 'nicole_hunk') {
             frImg = sprites.babbo.sitLaugh;
+          } else if (giftsFlow.franciThumbsTimer > 0) {
+            frImg = sprites.babbo.sitThumbsUp;
+            frBounce = Math.sin(t * 7.0) > 0.35 ? -1 : 0;
           } else if (girlsCelebrate || giftsFlow.dalila.phase === 'lifting') {
             frImg = sprites.babbo.sitLaugh;
             frBounce = Math.floor(t * 4.5 + 1) % 2 === 0 ? -1 : 0;
@@ -4756,6 +4767,11 @@
         // Franci seduto tra Eleonora e Dalila
         if (isFourSeated) {
           drawChar(frImg, frX, charBaseY + frBounce, sh);
+          if (giftsFlow.franciThumbsTimer > 0 && Math.sin(t * 10) > 0.1) {
+            // Piccole scintilline dorate vicino ai due pollicioni in su di Franci!
+            px(frX + 6, charBaseY + frBounce + 25, 1, 1, '#fff6b0');
+            px(frX + 38, charBaseY + frBounce + 25, 1, 1, '#fff6b0');
+          }
         }
 
         // Eleonora e Dalila (sopra Franci quando gli toccano il petto dai lati!)
@@ -4931,8 +4947,13 @@
           drawTextBubble(p3Cx, p3DrawY - 2, 'HELLO KITTY!', { boxX: Math.min(W - 30, p3Cx + 4), bg: '#fff4fa', fg: '#c9186a', heart: true });
           drawSpeechBubble(p1Cx, bubY1, 'wow', t);
           if (isFourSeated) drawSpeechBubble(frCx, bubYFr, 'laugh', t);
-        } else if (giftsFlow.dalila.phase === 'hugging' && giftsFlow.dalila.timer < 2.8) {
-          drawTextBubble(p3Cx, bubY3 + 2, 'GRAZIE FRANCI!', { boxX: Math.min(W - 34, p3Cx + 4), bg: '#fff4fa', fg: '#c9186a', heart: true });
+        } else if (giftsFlow.franciThumbsTimer > 0 || (giftsFlow.dalila.phase === 'hugging' && giftsFlow.dalila.timer < 2.8)) {
+          if (giftsFlow.dalila.phase === 'hugging' && giftsFlow.dalila.timer < 2.8) {
+            drawTextBubble(p3Cx, bubY3 + 4, 'GRAZIE FRANCI!', { boxX: Math.min(W - 30, p3Cx + 10), bg: '#fff4fa', fg: '#c9186a', heart: true });
+          }
+          if (isFourSeated && giftsFlow.franciThumbsTimer > 0) {
+            drawTextBubble(frCx, bubYFr - 9, 'BUON NATALE!', { boxX: frCx - 12, bg: '#fff4cc', fg: '#c92244' });
+          }
         } else if (giftsFlow.dalila.phase === 'hugging' && (giftsFlow.dalila.extraSquish > 0 || (giftsFlow.dalila.hugCycle >= 1.4 && giftsFlow.dalila.hugCycle < 2.8 && giftsFlow.dalila.squishCount <= 2))) {
           drawTextBubble(p3Cx, bubY3 + 2, 'SQUISH!', { boxX: Math.min(W - 26, p3Cx + 10), bg: '#ffe6f3', fg: '#c9186a', heart: true });
         } else if (drinks.tea.thanksTimer > 0 || drinks.cola.thanksTimer > 0 || drinks.ginseng.thanksTimer > 0) {
