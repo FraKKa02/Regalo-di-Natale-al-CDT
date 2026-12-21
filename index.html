@@ -5531,7 +5531,6 @@
             dogs.barkWho = dogs.chaser === 'white' ? 0 : 1;
             dogs.barkBubbleTimer = 0.45;
             playDogBarkSfx(dogs.chaser === 'brown');
-            showToast(dogs.chaser === 'white' ? 'Aron rincorre Thomas!' : 'Thomas rincorre Aron!');
           }
         } else if (dogs.state === 'chase') {
           dogs.progress += dt * 0.30; // ~3.3s per 1 giro completo!
@@ -5582,7 +5581,6 @@
             dogs.brown.x = dogs.brown.restX;
             dogs.brown.y = dogs.brown.restY;
             dogs.brown.facingRight = false; // Thomas (basso destra) guarda verso il centro!
-            showToast('Aron e Thomas si riposano!');
           }
         }
 
@@ -5765,7 +5763,6 @@
               dogs.barkBubbleTimer = 0.5;
               playDogBarkSfx(false);
               setTimeout(() => playDogBarkSfx(true), 160);
-              showToast('ARON! THOMAS! Si inseguono!');
             } else {
               // Ripartono direttamente dai loro angoli di riposo in basso: il cane cliccato corre a rincorrere l'altro!
               dogs.state = 'approach';
@@ -5778,7 +5775,6 @@
               dogs.barkWho = hitWhite ? 1 : 0;
               dogs.barkBubbleTimer = 0.55;
               playDogBarkSfx(hitWhite);
-              showToast(hitWhite ? 'Aron corre a rincorrere Thomas!' : 'Thomas corre a rincorrere Aron!');
             }
             return;
           }
