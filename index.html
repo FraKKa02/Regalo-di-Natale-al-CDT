@@ -3373,14 +3373,14 @@
         const dCx = targets.dalila.x;
         if (d.phase === 'unwrapping') {
           d.timer += dt;
-          if (Math.random() < dt * 16) {
+          if (Math.random() < dt * 14) {
             spawnGiftParticles(dCx, 286, 'unwrap');
           }
-          if (d.timer >= 1.05) {
+          if (d.timer >= 2.40) {
             d.phase = 'lifting';
             d.timer = 0;
             playPlushRevealFanfareSfx();
-            playGiggleSfx(3);
+            setTimeout(() => playGiggleSfx(3), 520);
             spawnGiftParticles(dCx, 246, 'reveal_triumph');
           }
         } else if (d.phase === 'lifting') {
@@ -7645,47 +7645,147 @@
         osc.start(now); osc.stop(now + 0.14);
       }
 
-      // Fruscio carta regalo strappata + scintillio ascendente!
+      // Apertura cassa in stile The Legend of Zelda: Ocarina of Time!
+      // 4 gruppi di 4 sedicesimi cromatici ascendenti in crescendo (2.40s) con timpani & archi filtrati!
       function playUnwrapSfx() {
         if (!audioOn || !audioCtx || !fxGain) return;
         const now = audioCtx.currentTime;
-        const len = Math.floor(audioCtx.sampleRate * 0.34);
-        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          const env = Math.sin((i / len) * Math.PI);
-          d[i] = (Math.random() * 2 - 1) * env * 0.7;
+        const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+        // Breve ducking della musica di sottofondo (natalizia o vinile!) così la fanfara di Zelda risalta benissimo!
+        if (musicBus) {
+          const prevM = musicBus.gain.value;
+          musicBus.gain.cancelScheduledValues(now);
+          musicBus.gain.setValueAtTime(prevM, now);
+          musicBus.gain.linearRampToValueAtTime(0.05, now + 0.15);
+          musicBus.gain.setValueAtTime(0.05, now + 4.35);
+          musicBus.gain.linearRampToValueAtTime(0.28, now + 5.15);
         }
-        const src = audioCtx.createBufferSource();
-        src.buffer = buf;
-        const bp = audioCtx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(2200, now);
-        bp.frequency.exponentialRampToValueAtTime(4200, now + 0.32);
-        const env = audioCtx.createGain();
-        env.gain.setValueAtTime(0.11, now);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-        src.connect(bp); bp.connect(env); env.connect(fxGain);
-        src.start(now); src.stop(now + 0.35);
+        if (vinylBus) {
+          const prevV = vinylBus.gain.value;
+          vinylBus.gain.cancelScheduledValues(now);
+          vinylBus.gain.setValueAtTime(prevV, now);
+          vinylBus.gain.linearRampToValueAtTime(0.04, now + 0.15);
+          vinylBus.gain.setValueAtTime(0.04, now + 4.35);
+          vinylBus.gain.linearRampToValueAtTime(0.22, now + 5.15);
+        }
+
+        // Ostinato iconico OoT: 4 battute x 4 sedicesimi (0.15s ciascuno = 2.40s esatti) che salgono di semitono!
+        const step = 0.15;
+        const baseMidis = [67, 68, 69, 70]; // G4 -> Ab4 -> A4 -> Bb4 (salita cromatica!)
+        const pattern = [0, 2, 3, 4];       // intervallo caratteristico della suspense cassa OoT
+
+        baseMidis.forEach((root, bar) => {
+          const barT = now + bar * 4 * step;
+          const cres = 0.42 + bar * 0.22; // crescendo drammatico!
+
+          // Colpo di timpano profondo sul battere di ogni gruppo
+          const timp = audioCtx.createOscillator();
+          const tEnv = audioCtx.createGain();
+          timp.type = 'triangle';
+          timp.frequency.setValueAtTime(midiToHz(root - 24) * 1.15, barT);
+          timp.frequency.exponentialRampToValueAtTime(midiToHz(root - 24), barT + 0.14);
+          tEnv.gain.setValueAtTime(0.001, barT);
+          tEnv.gain.linearRampToValueAtTime(0.09 * cres, barT + 0.015);
+          tEnv.gain.exponentialRampToValueAtTime(0.001, barT + 0.36);
+          timp.connect(tEnv); tEnv.connect(fxGain);
+          timp.start(barT); timp.stop(barT + 0.38);
+
+          // I 4 sedicesimi in tensione (archi/synth N64 con lowpass che si apre in crescendo!)
+          pattern.forEach((semi, idx) => {
+            const t0 = barT + idx * step;
+            const freq = midiToHz(root + semi);
+
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const filt = audioCtx.createBiquadFilter();
+            const env  = audioCtx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, t0);
+            osc2.frequency.setValueAtTime(freq * 1.003, t0); // leggero chorus caldo d'archi!
+
+            filt.type = 'lowpass';
+            filt.frequency.setValueAtTime(900 + (bar * 4 + idx) * 185, t0);
+            filt.Q.value = 1.8;
+
+            const amp = 0.055 * cres * (1 + idx * 0.08);
+            env.gain.setValueAtTime(0.001, t0);
+            env.gain.linearRampToValueAtTime(amp, t0 + 0.014);
+            env.gain.exponentialRampToValueAtTime(0.001, t0 + step * 1.08);
+
+            osc1.connect(filt); osc2.connect(filt);
+            filt.connect(env); env.connect(fxGain);
+            osc1.start(t0); osc2.start(t0);
+            osc1.stop(t0 + step * 1.12); osc2.stop(t0 + step * 1.12);
+          });
+        });
       }
 
-      // Fanfara trionfante stile "item reveal" quando Dalila alza il peluche Hello Kitty!
+      // Climax leggendario "DA-DA-DA-DAAAA!!" (Zelda: Ocarina of Time — Item Catch!)
+      // 3 note cromatiche staccate (A4 -> A#4 -> B4) + nota trionfante sostenuta C5 con ottoni e scintillio!
       function playPlushRevealFanfareSfx() {
         if (!audioOn || !audioCtx || !fxGain) return;
         const now = audioCtx.currentTime;
-        const notes = [N.C5, N.E5, N.G5, N.B5, N.C6, N.E6, N.G6];
-        notes.forEach((f, i) => {
-          const t0 = now + i * 0.068;
-          const dur = i === notes.length - 1 ? 0.65 : 0.24;
-          const osc = audioCtx.createOscillator();
+        const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+        // Le 3 note staccate veloci (A4 -> Bb4 -> B4)
+        const leadSteps = [
+          { midi: 69, t: 0.00, dur: 0.145, chord: [69, 62] }, // A4
+          { midi: 70, t: 0.16, dur: 0.145, chord: [70, 63] }, // A#4
+          { midi: 71, t: 0.32, dur: 0.145, chord: [71, 64] }, // B4
+        ];
+
+        const playBrassVoice = (freq, startT, dur, peak, brightHz) => {
+          const o1 = audioCtx.createOscillator();
+          const o2 = audioCtx.createOscillator();
+          const lp = audioCtx.createBiquadFilter();
           const env = audioCtx.createGain();
-          osc.type = i >= 4 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(f, t0);
-          env.gain.setValueAtTime(0.001, t0);
-          env.gain.linearRampToValueAtTime(i === notes.length - 1 ? 0.13 : 0.09, t0 + 0.015);
-          env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-          osc.connect(env); env.connect(fxGain);
-          osc.start(t0); osc.stop(t0 + dur + 0.02);
+          o1.type = 'sawtooth';
+          o2.type = 'triangle';
+          o1.frequency.setValueAtTime(freq, startT);
+          o2.frequency.setValueAtTime(freq * 1.0025, startT);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(brightHz * 1.35, startT);
+          lp.frequency.exponentialRampToValueAtTime(brightHz * 0.72, startT + dur);
+          lp.Q.value = 1.4;
+          env.gain.setValueAtTime(0.001, startT);
+          env.gain.linearRampToValueAtTime(peak, startT + 0.016);
+          env.gain.setValueAtTime(peak * 0.85, startT + Math.max(0.03, dur * 0.65));
+          env.gain.exponentialRampToValueAtTime(0.001, startT + dur);
+          o1.connect(lp); o2.connect(lp);
+          lp.connect(env); env.connect(fxGain);
+          o1.start(startT); o2.start(startT);
+          o1.stop(startT + dur + 0.03); o2.stop(startT + dur + 0.03);
+        };
+
+        leadSteps.forEach((st) => {
+          playBrassVoice(midiToHz(st.midi), now + st.t, st.dur, 0.105, 2900);
+          playBrassVoice(midiToHz(st.chord[1]), now + st.t, st.dur, 0.055, 1900);
+        });
+
+        // 4ª nota: DAAAA!! Accordo maestoso di Do maggiore (C4 + G4 + C5 + E5 + G5 + C6) sostenuto trionfante!
+        const finalT = now + 0.48;
+        const finalDur = 1.55;
+        playBrassVoice(midiToHz(72), finalT, finalDur, 0.125, 3400); // C5 melodia principale!
+        playBrassVoice(midiToHz(76), finalT, finalDur, 0.070, 3200); // E5 armonia brillante
+        playBrassVoice(midiToHz(79), finalT, finalDur, 0.060, 3000); // G5 squillo
+        playBrassVoice(midiToHz(67), finalT, finalDur, 0.065, 2200); // G4 corpo
+        playBrassVoice(midiToHz(60), finalT, finalDur, 0.080, 1500); // C4 basso maestoso
+
+        // Scintillio finale d'arpa/campane magiche sopra l'accordo sostenuto!
+        [84, 88, 91, 96].forEach((m, i) => {
+          const st = finalT + 0.05 + i * 0.07;
+          const s = audioCtx.createOscillator();
+          const e = audioCtx.createGain();
+          s.type = 'sine';
+          s.frequency.setValueAtTime(midiToHz(m), st);
+          e.gain.setValueAtTime(0.001, st);
+          e.gain.linearRampToValueAtTime(0.045, st + 0.015);
+          e.gain.exponentialRampToValueAtTime(0.001, st + 0.55);
+          s.connect(e); e.connect(fxGain);
+          s.start(st); s.stop(st + 0.58);
         });
       }
 
