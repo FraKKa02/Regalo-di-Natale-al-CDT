@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#12090c" />
-  <title>Cozy Christmas — SMASHIE</title>
+  <title>Cozy Christmas</title>
   <style>
     * {
       box-sizing: border-box;
@@ -852,7 +852,7 @@
       <canvas class="intro-snow" id="introSnow" width="216" height="384" aria-hidden="true"></canvas>
     </div>
 
-    <canvas id="scene" width="216" height="384" aria-label="Scena natalizia cozy pixelata con albero di Natale, camino con LED rosa PH, finestra con neve che cade e tappeto SMASHIE"></canvas>
+    <canvas id="scene" width="216" height="384" aria-label="Scena natalizia cozy pixelata con albero di Natale, camino con LED rosa PH e finestra con neve che cade"></canvas>
     <div class="top-hint" id="topHint">Interagisci con ciò che vedi! :)</div>
     <button class="babbo-btn" id="babboBtn" type="button">★ Fai arrivare Babbo</button>
     <button class="gifts-btn" id="giftsBtn" type="button">Prendi<br>i regali</button>
@@ -992,6 +992,8 @@
           standHeartEyes: loadSprite('Sprite/Persona_1/stand_heart_eyes.png'),
           standHoldCola: loadSprite('Sprite/Persona_1/stand_hold_cola.png'),
           sitSip: loadSprite('Sprite/Persona_1/sit_sip_cola.png'),
+          sitCatch: loadSprite('Sprite/Persona_1/sit_catch.png'),
+          sitHoldGift: loadSprite('Sprite/Persona_1/sit_hold_gift.png'),
         },
         p2: {
           idle: loadSprite('Sprite/Persona_2/sit_idle.png'),
@@ -1014,6 +1016,8 @@
           standHeartEyes: loadSprite('Sprite/Persona_2/stand_heart_eyes.png'),
           standHoldTea: loadSprite('Sprite/Persona_2/stand_hold_tea.png'),
           sitSip: loadSprite('Sprite/Persona_2/sit_sip_tea.png'),
+          sitCatch: loadSprite('Sprite/Persona_2/sit_catch.png'),
+          sitHoldGift: loadSprite('Sprite/Persona_2/sit_hold_gift.png'),
         },
         p3: {
           idle: loadSprite('Sprite/Persona_3/sit_idle.png'),
@@ -1039,6 +1043,13 @@
           standHeartEyes: loadSprite('Sprite/Persona_3/stand_heart_eyes.png'),
           standHoldGinseng: loadSprite('Sprite/Persona_3/stand_hold_ginseng.png'),
           sitSip: loadSprite('Sprite/Persona_3/sit_sip_ginseng.png'),
+          sitCatch: loadSprite('Sprite/Persona_3/sit_catch.png'),
+          sitHoldGift: loadSprite('Sprite/Persona_3/sit_hold_gift.png'),
+          sitOpenGift: loadSprite('Sprite/Persona_3/sit_open_gift.png'),
+          sitLiftPlush: loadSprite('Sprite/Persona_3/sit_lift_plush.png'),
+          sitHugPlush1: loadSprite('Sprite/Persona_3/sit_hug_plush_1.png'),
+          sitHugPlushSquish: loadSprite('Sprite/Persona_3/sit_hug_plush_squish.png'),
+          sitHugPlushPlay: loadSprite('Sprite/Persona_3/sit_hug_plush_play.png'),
         },
         extra: {
           phoneHunk: loadSprite('Sprite/Extra/phone_hunk.png'),
@@ -1063,6 +1074,18 @@
           pullPants: loadSprite('Sprite/Babbo/pull_pants.png'),
           santaIdle: loadSprite('Sprite/Babbo/santa_idle.png'),
           sack: loadSprite('Sprite/Babbo/sack.png'),
+          sackCharge1: loadSprite('Sprite/Babbo/sack_charge_1.png'),
+          sackCharge2: loadSprite('Sprite/Babbo/sack_charge_2.png'),
+          sackLaunch: loadSprite('Sprite/Babbo/sack_launch.png'),
+          sackEmpty: loadSprite('Sprite/Babbo/sack_empty.png'),
+        },
+        regali: {
+          yellow: loadSprite('Sprite/Regali/gift_yellow.png'),
+          green:  loadSprite('Sprite/Regali/gift_green.png'),
+          red:    loadSprite('Sprite/Regali/gift_red.png'),
+          redOpen: loadSprite('Sprite/Regali/gift_red_open.png'),
+          plush:  loadSprite('Sprite/Regali/plush_hk_hoodie.png'),
+          plushSquished: loadSprite('Sprite/Regali/plush_hk_squished.png'),
         },
         quadri: {
           q1: loadSprite('Sprite/Quadri/quadro_1.png'),
@@ -1142,6 +1165,17 @@
         tea:     { delivered: false, thanksTimer: 0, sippingNow: false },
         cola:    { delivered: false, thanksTimer: 0, sippingNow: false },
         ginseng: { delivered: false, thanksTimer: 0, sippingNow: false },
+      };
+
+      // Stato distribuzione regali dal sacco (caricamento -> lancio 3 pacchi: giallo Nicole, verde Eleonora, rosso Dalila -> apertura & peluche Hello Kitty di Dalila!)
+      const giftsFlow = {
+        sackPhase: 'idle', // 'idle' | 'charging' | 'launching' | 'empty'
+        sackTimer: 0,
+        allCaughtNotified: false,
+        nicole:   { phase: 'none', timer: 0, delay: 0.00, dur: 0.84, color: 'yellow', x: 108, y: 312, rot: 0, wiggle: 0 },
+        eleonora: { phase: 'none', timer: 0, delay: 0.16, dur: 0.86, color: 'green',  x: 108, y: 312, rot: 0, wiggle: 0 },
+        dalila:   { phase: 'none', timer: 0, delay: 0.32, dur: 0.86, color: 'red',    x: 108, y: 312, rot: 0, wiggle: 0, hugCycle: 0, squishCount: 0, lastSub: -1, extraSquish: 0 },
+        particles: [], // particelle di caricamento, scie, luccichii invitanti sui pacchi, esplosione apertura & cuoricini squish!
       };
 
       // Stato della gattina nascosta nell'albero (si scuote 4s -> salta davanti al camino -> miagola -> dorme sotto al camino!)
@@ -2869,22 +2903,26 @@
         A: ['.#.', '#.#', '###', '#.#', '#.#'],
         B: ['##.', '#.#', '##.', '#.#', '##.'],
         C: ['.##', '#..', '#..', '#..', '.##'],
+        D: ['##.', '#.#', '#.#', '#.#', '##.'],
         E: ['###', '#..', '##.', '#..', '###'],
         F: ['###', '#..', '##.', '#..', '#..'],
         G: ['.##', '#..', '#.#', '#.#', '.##'],
         H: ['#.#', '#.#', '###', '#.#', '#.#'],
         I: ['#', '#', '#', '#', '#'],
+        K: ['#.#', '#.#', '##.', '#.#', '#.#'],
         L: ['#..', '#..', '#..', '#..', '###'],
         M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'],
         N: ['#..#', '##.#', '#.##', '#..#', '#..#'],
         O: ['.#.', '#.#', '#.#', '#.#', '.#.'],
         P: ['##.', '#.#', '##.', '#..', '#..'],
+        Q: ['.#.', '#.#', '#.#', '.##', '..#'],
         R: ['##.', '#.#', '##.', '#.#', '#.#'],
         S: ['.##', '#..', '.#.', '..#', '##.'],
         T: ['###', '.#.', '.#.', '.#.', '.#.'],
         U: ['#.#', '#.#', '#.#', '#.#', '###'],
         V: ['#.#', '#.#', '#.#', '#.#', '.#.'],
         W: ['#.#', '#.#', '###', '###', '#.#'],
+        Y: ['#.#', '#.#', '.#.', '.#.', '.#.'],
         Z: ['###', '..#', '.#.', '#..', '###'],
         '!': ['#', '#', '#', '.', '#'],
         ' ': ['..', '..', '..', '..', '..'],
@@ -3028,13 +3066,413 @@
         }
       }
 
+      function spawnGiftParticles(cx, cy, preset) {
+        if (preset === 'charge') {
+          // Particelle dorate attirate dentro al sacco mentre si carica!
+          for (let i = 0; i < 2; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 22 + Math.random() * 18;
+            giftsFlow.particles.push({
+              kind: 'inward',
+              x: cx + Math.cos(ang) * rad,
+              y: cy + Math.sin(ang) * rad,
+              tx: cx, ty: cy,
+              life: 0.36 + Math.random() * 0.2,
+              maxLife: 0.56,
+              size: Math.random() < 0.45 ? 2 : 1,
+              col: Math.random() < 0.5 ? '#fff3a8' : (Math.random() < 0.6 ? '#ffd23f' : '#ff85b3'),
+            });
+          }
+        } else if (preset === 'launch') {
+          // Esplosione festosa dal sacco al lancio dei 3 regali!
+          const cols = ['#fff6b0', '#ffd23f', '#ff5a78', '#68e88c', '#ffffff'];
+          for (let i = 0; i < 26; i++) {
+            const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+            const spd = 28 + Math.random() * 64;
+            giftsFlow.particles.push({
+              kind: i % 4 === 0 ? 'star' : 'confetti',
+              x: cx + (Math.random() - 0.5) * 14,
+              y: cy + (Math.random() - 0.5) * 6,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 14,
+              grav: 68,
+              life: 0.55 + Math.random() * 0.45,
+              maxLife: 1.0,
+              size: i % 3 === 0 ? 2 : 1,
+              col: cols[i % cols.length],
+            });
+          }
+        } else if (preset === 'catch_yellow' || preset === 'catch_green' || preset === 'catch_red') {
+          const baseCol = preset === 'catch_yellow' ? '#ffe052' : preset === 'catch_green' ? '#6be892' : '#ff5e7a';
+          const cols = [baseCol, '#fff5b8', '#ffffff', '#ffd23f'];
+          for (let i = 0; i < 14; i++) {
+            const ang = (i / 14) * Math.PI * 2 + Math.random() * 0.3;
+            const spd = 16 + Math.random() * 30;
+            giftsFlow.particles.push({
+              kind: i % 3 === 0 ? 'star' : 'spark',
+              x: cx, y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 8,
+              grav: 36,
+              life: 0.42 + Math.random() * 0.3,
+              maxLife: 0.72,
+              size: i % 2 === 0 ? 2 : 1,
+              col: cols[i % cols.length],
+            });
+          }
+        } else if (preset === 'unwrap') {
+          // Pezzetti di carta regalo rossa, nastri dorati e scintille che esplodono!
+          const cols = ['#e62646', '#ff5e7a', '#ffd23f', '#fff3a8', '#ffffff'];
+          for (let i = 0; i < 10; i++) {
+            const ang = -Math.PI + Math.random() * Math.PI * 2;
+            const spd = 18 + Math.random() * 44;
+            giftsFlow.particles.push({
+              kind: i % 2 === 0 ? 'confetti' : 'star',
+              x: cx + (Math.random() - 0.5) * 10,
+              y: cy + (Math.random() - 0.5) * 8,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 20,
+              grav: 62,
+              life: 0.45 + Math.random() * 0.35,
+              maxLife: 0.8,
+              size: 2,
+              col: cols[i % cols.length],
+            });
+          }
+        } else if (preset === 'reveal_triumph') {
+          // Grande esplosione celebrativa di stelle, cuoricini rosa e coriandoli quando Dalila alza il peluche!
+          const cols = ['#fff6b0', '#ffd23f', '#ff6ba8', '#ff9ec8', '#ff5c42', '#ffffff'];
+          for (let i = 0; i < 42; i++) {
+            const ang = (i / 42) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+            const spd = 22 + Math.random() * 68;
+            const kind = i % 5 === 0 ? 'heart' : (i % 3 === 0 ? 'star' : 'confetti');
+            giftsFlow.particles.push({
+              kind,
+              x: cx + (Math.random() - 0.5) * 10,
+              y: cy + (Math.random() - 0.5) * 10,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 22,
+              grav: kind === 'heart' ? -14 : 44,
+              life: 0.85 + Math.random() * 0.75,
+              maxLife: 1.6,
+              size: i % 2 === 0 ? 2 : 1,
+              col: cols[i % cols.length],
+            });
+          }
+        } else if (preset === 'squish_hearts') {
+          // Cuoricini rosa e scintilline morbide mentre Dalila stritola il peluche Hello Kitty!
+          for (let i = 0; i < 6; i++) {
+            giftsFlow.particles.push({
+              kind: i % 3 === 0 ? 'star' : 'heart',
+              x: cx + (Math.random() - 0.5) * 20,
+              y: cy + (Math.random() - 0.5) * 10,
+              vx: (Math.random() - 0.5) * 22,
+              vy: -18 - Math.random() * 20,
+              grav: -6,
+              life: 0.75 + Math.random() * 0.45,
+              maxLife: 1.2,
+              size: 1,
+              col: i % 2 === 0 ? '#ff6ba8' : '#ffd23f',
+            });
+          }
+        }
+      }
+
+      function startGiftsLaunch() {
+        if (giftsFlow.sackPhase !== 'idle') return;
+        babbo.giftsOpened = true;
+        giftsBtn.classList.remove('visible');
+        friends.skit.kind = null;
+        giftsFlow.sackPhase = 'charging';
+        giftsFlow.sackTimer = 0;
+        giftsFlow.allCaughtNotified = false;
+        playSackChargeSfx();
+        showToast('Il sacco si sta caricando... ✨🎁');
+      }
+
+      function startDalilaUnbox() {
+        friends.skit.kind = null;
+        giftsFlow.dalila.phase = 'unwrapping';
+        giftsFlow.dalila.timer = 0;
+        giftsFlow.dalila.hugCycle = 0;
+        giftsFlow.dalila.squishCount = 0;
+        giftsFlow.dalila.lastSub = -1;
+        playUnwrapSfx();
+        spawnGiftParticles(151, 286, 'unwrap');
+        showToast('Dalila apre il suo pacco rosso! 🎁✨');
+      }
+
+      function updateGiftsFlow(dt) {
+        // 1) Aggiorna particelle dedicate ai regali
+        for (let i = giftsFlow.particles.length - 1; i >= 0; i--) {
+          const p = giftsFlow.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            giftsFlow.particles.splice(i, 1);
+            continue;
+          }
+          if (p.kind === 'inward') {
+            p.x += (p.tx - p.x) * Math.min(1, dt * 6.5);
+            p.y += (p.ty - p.y) * Math.min(1, dt * 6.5);
+          } else {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += (p.grav || 0) * dt;
+            p.vx *= (1 - Math.min(0.4, dt * 1.1));
+          }
+        }
+
+        // Calcola le posizioni attuali delle 3 ragazze (così i pacchi atterrano ESATTAMENTE nelle loro mani!)
+        let spread = 0;
+        if (babbo.stage === 'walk_to_group') {
+          const sp = Math.min(1, babbo.stageTime / 1.45);
+          spread = 1 - Math.pow(1 - sp, 2);
+        } else if (babbo.stage === 'sit_together') {
+          spread = 1;
+        }
+        const targets = {
+          nicole:   { x: Math.round(50 + (33 - 50) * spread) + 23, y: 289, peak: 82 },
+          eleonora: { x: Math.round(85 + (64 - 85) * spread) + 23, y: 288, peak: 92 },
+          dalila:   { x: Math.round(120 + (128 - 120) * spread) + 23, y: 289, peak: 84 },
+        };
+
+        // 2) Fase del sacco: caricamento -> lancio -> vuoto
+        if (giftsFlow.sackPhase === 'charging') {
+          giftsFlow.sackTimer += dt;
+          const scx = babbo.sackCurX;
+          const scy = babbo.sackCurBottom - 20;
+          if (Math.random() < dt * (giftsFlow.sackTimer > 0.65 ? 28 : 16)) {
+            spawnGiftParticles(scx, scy, 'charge');
+          }
+          if (giftsFlow.sackTimer >= 1.25) {
+            giftsFlow.sackPhase = 'launching';
+            giftsFlow.sackTimer = 0;
+            playSackPopSfx();
+            spawnGiftParticles(scx, babbo.sackCurBottom - 36, 'launch');
+            ['nicole', 'eleonora', 'dalila'].forEach((k) => {
+              giftsFlow[k].phase = 'flying';
+              giftsFlow[k].timer = -giftsFlow[k].delay;
+              giftsFlow[k].x = scx;
+              giftsFlow[k].y = babbo.sackCurBottom - 36;
+              giftsFlow[k].rot = 0;
+            });
+          }
+        } else if (giftsFlow.sackPhase === 'launching') {
+          giftsFlow.sackTimer += dt;
+          if (giftsFlow.sackTimer >= 0.62) {
+            giftsFlow.sackPhase = 'empty';
+            giftsFlow.sackTimer = 0;
+          }
+        }
+
+        // 3) Aggiorna ciascun pacco regalo (volo parabolico -> presa -> attesa click con scintillii invitanti!)
+        const startX = babbo.sackCurX;
+        const startY = babbo.sackCurBottom - 36;
+        const keys = ['nicole', 'eleonora', 'dalila'];
+        let allHolding = true;
+
+        for (const k of keys) {
+          const g = giftsFlow[k];
+          if (g.wiggle > 0) g.wiggle = Math.max(0, g.wiggle - dt);
+          if (g.phase !== 'holding') allHolding = false;
+
+          if (g.phase === 'flying') {
+            g.timer += dt;
+            if (g.timer < 0) {
+              g.x = startX;
+              g.y = startY;
+              continue;
+            }
+            const tgt = targets[k];
+            const p = Math.min(1, g.timer / g.dur);
+            g.x = startX + (tgt.x - startX) * p;
+            g.y = startY + (tgt.y - startY) * p - Math.sin(p * Math.PI) * tgt.peak;
+            g.rot = (k === 'nicole' ? -1 : 1) * p * Math.PI * 2.0;
+
+            // Scia luminosa colorata dietro ogni pacco in volo!
+            if (Math.random() < dt * 36) {
+              const col = g.color === 'yellow' ? '#ffe45e' : g.color === 'green' ? '#68e88c' : '#ff5a78';
+              giftsFlow.particles.push({
+                kind: Math.random() < 0.35 ? 'star' : 'spark',
+                x: g.x + (Math.random() - 0.5) * 6,
+                y: g.y + (Math.random() - 0.5) * 6,
+                vx: (Math.random() - 0.5) * 14,
+                vy: -6 + Math.random() * 14,
+                grav: 14,
+                life: 0.32 + Math.random() * 0.22,
+                maxLife: 0.54,
+                size: Math.random() < 0.4 ? 2 : 1,
+                col: Math.random() < 0.4 ? '#fff6c2' : col,
+              });
+            }
+
+            if (p >= 1) {
+              g.phase = 'caught_pop';
+              g.timer = 0;
+              g.x = tgt.x;
+              g.y = tgt.y;
+              g.rot = 0;
+              playCatchPopSfx();
+              playGiggleSfx(k === 'nicole' ? 2 : k === 'eleonora' ? 1 : 3);
+              spawnGiftParticles(tgt.x, tgt.y - 4, 'catch_' + g.color);
+            }
+          } else if (g.phase === 'caught_pop') {
+            g.timer += dt;
+            if (g.timer >= 0.24) {
+              g.phase = 'holding';
+              g.timer = 0;
+            }
+          } else if (g.phase === 'holding') {
+            g.timer += dt;
+            // Scintillii continui invitanti che invogliano a cliccare il pacco regalo in mano!
+            const tgt = targets[k];
+            if (Math.random() < dt * (k === 'dalila' ? 8.5 : 6.2)) {
+              const col = g.color === 'yellow' ? '#ffe868' : g.color === 'green' ? '#7effa8' : '#ff728e';
+              giftsFlow.particles.push({
+                kind: Math.random() < 0.55 ? 'star' : 'spark',
+                x: tgt.x + (Math.random() - 0.5) * 18,
+                y: tgt.y + (Math.random() - 0.5) * 12,
+                vx: (Math.random() - 0.5) * 8,
+                vy: -12 - Math.random() * 14,
+                grav: -4,
+                life: 0.55 + Math.random() * 0.4,
+                maxLife: 0.95,
+                size: 1,
+                col: Math.random() < 0.5 ? '#fff7c2' : col,
+              });
+            }
+          }
+        }
+
+        if (allHolding && !giftsFlow.allCaughtNotified) {
+          giftsFlow.allCaughtNotified = true;
+          showToast('Clicca sui pacchi regalo per aprirli! ✨🎁');
+        }
+
+        // 4) Sequenza speciale di apertura regalo di DALILA -> Alzata trionfante -> Stritolamento & gioco col peluche!
+        const d = giftsFlow.dalila;
+        const dCx = targets.dalila.x;
+        if (d.phase === 'unwrapping') {
+          d.timer += dt;
+          if (Math.random() < dt * 16) {
+            spawnGiftParticles(dCx, 286, 'unwrap');
+          }
+          if (d.timer >= 1.05) {
+            d.phase = 'lifting';
+            d.timer = 0;
+            playPlushRevealFanfareSfx();
+            playGiggleSfx(3);
+            spawnGiftParticles(dCx, 246, 'reveal_triumph');
+            showToast('Dalila trova il peluche Hello Kitty!! ♥✨');
+          }
+        } else if (d.phase === 'lifting') {
+          d.timer += dt;
+          // Scintillii e cuoricini continui intorno al peluche alzato trionfante!
+          if (Math.random() < dt * 15) {
+            const ang = Math.random() * Math.PI * 2;
+            const r = 10 + Math.random() * 14;
+            giftsFlow.particles.push({
+              kind: Math.random() < 0.45 ? 'heart' : 'star',
+              x: dCx + Math.cos(ang) * r,
+              y: 244 + Math.sin(ang) * r * 0.8,
+              vx: Math.cos(ang) * 14,
+              vy: -16 - Math.random() * 14,
+              grav: -5,
+              life: 0.65 + Math.random() * 0.45,
+              maxLife: 1.1,
+              size: 1,
+              col: Math.random() < 0.5 ? '#ff7ab8' : '#ffe868',
+            });
+          }
+          if (d.timer >= 3.2) {
+            d.phase = 'hugging';
+            d.timer = 0;
+            d.hugCycle = 0;
+            d.lastSub = -1;
+            spawnGiftParticles(dCx, 272, 'squish_hearts');
+            showToast('Dalila si stringe e stritola il peluche! ♥');
+          }
+        } else if (d.phase === 'hugging') {
+          d.timer += dt;
+          d.hugCycle = (d.hugCycle + dt) % 4.2;
+          if (d.extraSquish > 0) d.extraSquish = Math.max(0, d.extraSquish - dt);
+          // 0..1.4 = coccola tenera | 1.4..2.8 = STRITOLA forte (> <)! | 2.8..4.2 = ci gioca saltellandolo!
+          const sub = d.extraSquish > 0 ? 1 : (d.hugCycle < 1.4 ? 0 : (d.hugCycle < 2.8 ? 1 : 2));
+          if (sub !== d.lastSub) {
+            d.lastSub = sub;
+            if (sub === 1) {
+              d.squishCount++;
+              playPlushSquishSfx();
+              spawnGiftParticles(dCx, 276, 'squish_hearts');
+            } else if (sub === 2 && Math.random() < 0.65) {
+              playGiggleSfx(3);
+            }
+          }
+          if (sub === 1 && Math.random() < dt * 7) {
+            giftsFlow.particles.push({
+              kind: 'heart',
+              x: dCx + (Math.random() - 0.5) * 18,
+              y: 274,
+              vx: (Math.random() - 0.5) * 12,
+              vy: -16 - Math.random() * 12,
+              grav: -4,
+              life: 0.7,
+              maxLife: 0.7,
+              size: 1,
+              col: '#ff6ba8',
+            });
+          }
+        }
+      }
+
       function drawSantaSack(t) {
         if (!babbo.sackVisible || !sprites.babbo.sack.complete || !sprites.babbo.sack.naturalWidth) return;
 
-        const sw = Math.max(8, Math.round(44 * babbo.sackScaleX));
-        const sh = Math.max(8, Math.round(42 * babbo.sackScaleY));
-        const cx = babbo.sackCurX;
-        const botY = babbo.sackCurBottom;
+        let sackImg = sprites.babbo.sack;
+        let sxScale = babbo.sackScaleX;
+        let syScale = babbo.sackScaleY;
+        let shakeX = 0;
+        let shakeY = 0;
+
+        if (giftsFlow.sackPhase === 'charging') {
+          const p = Math.min(1, giftsFlow.sackTimer / 1.25);
+          sackImg = p < 0.52 ? sprites.babbo.sackCharge1 : sprites.babbo.sackCharge2;
+          const vib = p < 0.52 ? 1.2 : 2.2;
+          shakeX = Math.round(Math.sin(t * (38 + p * 26)) * vib);
+          shakeY = Math.round(Math.cos(t * 46) * (p * 0.9));
+          sxScale = 1.0 + p * 0.10;
+          syScale = 1.0 - p * 0.08;
+        } else if (giftsFlow.sackPhase === 'launching') {
+          const p = Math.min(1, giftsFlow.sackTimer / 0.62);
+          sackImg = sprites.babbo.sackLaunch;
+          const spring = Math.sin(p * Math.PI);
+          sxScale = 1.0 - spring * 0.08;
+          syScale = 1.0 + spring * 0.14;
+        } else if (giftsFlow.sackPhase === 'empty') {
+          sackImg = sprites.babbo.sackEmpty;
+          const settle = Math.max(0, 1 - giftsFlow.sackTimer / 0.35);
+          sxScale = 1.0 + Math.sin(settle * Math.PI) * 0.08;
+          syScale = 1.0 - Math.sin(settle * Math.PI) * 0.06;
+        }
+
+        const sw = Math.max(8, Math.round(44 * sxScale));
+        const sh = Math.max(8, Math.round(42 * syScale));
+        const cx = babbo.sackCurX + shakeX;
+        const botY = babbo.sackCurBottom + shakeY;
+
+        // Aura dorata pulsante dietro al sacco mentre si carica di magia!
+        if (giftsFlow.sackPhase === 'charging' || giftsFlow.sackPhase === 'launching') {
+          const chargeAmt = giftsFlow.sackPhase === 'charging'
+            ? Math.min(1, giftsFlow.sackTimer / 1.25)
+            : Math.max(0, 1 - giftsFlow.sackTimer / 0.55);
+          const auraR = 22 + chargeAmt * 20;
+          const gA = ctx.createRadialGradient(cx, botY - 18, 3, cx, botY - 18, auraR);
+          gA.addColorStop(0, `rgba(255, 240, 145, ${(0.58 * chargeAmt).toFixed(3)})`);
+          gA.addColorStop(0.55, `rgba(255, 192, 62, ${(0.28 * chargeAmt).toFixed(3)})`);
+          gA.addColorStop(1, 'rgba(255, 160, 40, 0)');
+          ctx.fillStyle = gA;
+          ctx.fillRect(cx - auraR, botY - 18 - auraR, auraR * 2, auraR * 2);
+        }
 
         // Ombra morbida sotto il sacco (a terra durante il volo del lancio e una volta arrivato al centro!)
         let shadowY = botY;
@@ -3052,20 +3490,109 @@
           px(cx + 17 + Math.floor(dustPhase * 10), botY - 2 - Math.floor(dustPhase * 2), 2, 1, 'rgba(210, 175, 138, 0.55)');
         }
 
-        ctx.drawImage(
-          sprites.babbo.sack,
-          Math.round(cx - sw / 2),
-          Math.round(botY - sh),
-          sw,
-          sh
-        );
+        if (sackImg && sackImg.complete && sackImg.naturalWidth > 0) {
+          ctx.drawImage(
+            sackImg,
+            Math.round(cx - sw / 2),
+            Math.round(botY - sh),
+            sw,
+            sh
+          );
+        }
 
-        // Scintillii dorati sul sacco al centro della stanza!
-        if ((babbo.stage === 'walk_to_group' || babbo.stage === 'sit_together') && Math.sin(t * 5) > 0.3) {
+        // Scintillii dorati sul sacco pieno prima del lancio!
+        if (giftsFlow.sackPhase === 'idle' && (babbo.stage === 'walk_to_group' || babbo.stage === 'sit_together') && Math.sin(t * 5) > 0.3) {
           px(babbo.sackX + 6, babbo.sackY + 6, 2, 2, '#fff4a8');
           px(babbo.sackX + 35, babbo.sackY + 12, 1, 1, '#ffe066');
           px(babbo.sackX + 18, babbo.sackY + 2, 1, 1, '#ffffff');
         }
+      }
+
+      // Disegna i 3 pacchi in volo + luccichii invitanti sui pacchi in mano + tutte le particelle regalo/peluche!
+      function drawGiftsFlowOverlay(t) {
+        // 1) Calcola posizioni correnti delle 3 ragazze per gli effetti invitanti sui pacchi in mano
+        let spread = 0;
+        if (babbo.stage === 'walk_to_group') {
+          const sp = Math.min(1, babbo.stageTime / 1.45);
+          spread = 1 - Math.pow(1 - sp, 2);
+        } else if (babbo.stage === 'sit_together') {
+          spread = 1;
+        }
+        const centers = {
+          nicole:   { cx: Math.round(50 + (33 - 50) * spread) + 23, cy: 291, aura: 'rgba(255, 224, 72,', star: '#fff6a6' },
+          eleonora: { cx: Math.round(85 + (64 - 85) * spread) + 23, cy: 290, aura: 'rgba(110, 240, 146,', star: '#d2ffe0' },
+          dalila:   { cx: Math.round(120 + (128 - 120) * spread) + 22, cy: 291, aura: 'rgba(255, 110, 138,', star: '#ffe680' },
+        };
+
+        // 2) Effetti invitanti sui pacchi in mano (aura pulsante + stelline 4 punte luccicanti sul fiocco -> invoglia a cliccare!)
+        ['nicole', 'eleonora', 'dalila'].forEach((k, idx) => {
+          const g = giftsFlow[k];
+          if (g.phase !== 'holding') return;
+          const c = centers[k];
+          const pulse = 0.55 + 0.45 * Math.sin(t * 4.4 + idx * 1.9);
+          const rad = 13 + pulse * 4;
+          const ag = ctx.createRadialGradient(c.cx, c.cy, 2, c.cx, c.cy, rad);
+          ag.addColorStop(0, `${c.aura} ${(0.34 * pulse).toFixed(3)})`);
+          ag.addColorStop(0.6, `${c.aura} ${(0.12 * pulse).toFixed(3)})`);
+          ag.addColorStop(1, `${c.aura} 0)`);
+          ctx.fillStyle = ag;
+          ctx.fillRect(c.cx - rad, c.cy - rad, rad * 2, rad * 2);
+
+          // 2 stelline pixel 4 punte che brillano alternate sugli angoli del pacco!
+          const tw1 = Math.sin(t * 6.5 + idx * 2.1);
+          if (tw1 > 0.15) {
+            const sx = c.cx - 8, sy = c.cy - 8;
+            px(sx, sy, 1, 1, '#ffffff');
+            if (tw1 > 0.55) {
+              px(sx - 1, sy, 3, 1, c.star);
+              px(sx, sy - 1, 1, 3, c.star);
+              px(sx, sy, 1, 1, '#ffffff');
+            }
+          }
+          const tw2 = Math.sin(t * 6.5 + idx * 2.1 + 3.1);
+          if (tw2 > 0.15) {
+            const sx = c.cx + 8, sy = c.cy - 6;
+            px(sx, sy, 1, 1, '#ffffff');
+            if (tw2 > 0.55) {
+              px(sx - 1, sy, 3, 1, '#fff6b0');
+              px(sx, sy - 1, 1, 3, '#fff6b0');
+              px(sx, sy, 1, 1, '#ffffff');
+            }
+          }
+        });
+
+        // 3) Pacchi regalo in volo dal sacco verso le mani delle ragazze!
+        ['nicole', 'eleonora', 'dalila'].forEach((k) => {
+          const g = giftsFlow[k];
+          if (g.phase !== 'flying' || g.timer < 0) return;
+          const img = sprites.regali[g.color];
+          if (!img || !img.complete || !img.naturalWidth) return;
+          ctx.save();
+          ctx.translate(Math.round(g.x), Math.round(g.y));
+          ctx.rotate(g.rot);
+          ctx.drawImage(img, -9, -9, 18, 18);
+          ctx.restore();
+        });
+
+        // 4) Particelle celebrative (stelle 4 punte, cuoricini, coriandoli, scintille!)
+        for (const p of giftsFlow.particles) {
+          const alpha = Math.max(0.08, Math.min(1, p.life / (p.maxLife * 0.45)));
+          ctx.globalAlpha = alpha;
+          const rx = Math.round(p.x);
+          const ry = Math.round(p.y);
+          if (p.kind === 'heart') {
+            px(rx - 1, ry, 1, 1, p.col); px(rx + 1, ry, 1, 1, p.col);
+            px(rx - 1, ry + 1, 3, 1, p.col);
+            px(rx, ry + 2, 1, 1, p.col);
+          } else if (p.kind === 'star') {
+            px(rx - 1, ry, 3, 1, p.col);
+            px(rx, ry - 1, 1, 3, p.col);
+            px(rx, ry, 1, 1, '#ffffff');
+          } else {
+            px(rx, ry, p.size, p.size, p.col);
+          }
+        }
+        ctx.globalAlpha = 1;
       }
 
       // Helper sguardo dinamico: tutte le persone (anche Franci!) seguono i cagnolini con gli occhi!
@@ -3928,6 +4455,22 @@
           p1Img = sprites.p1.standAmazed;
         } else if (babbo.stage === 'walk_to_group') {
           p1Img = drinks.cola.delivered ? sprites.p1.standHoldCola : sprites.p1.standLaugh;
+        } else if (giftsFlow.eleonora.phase === 'flying') {
+          p1Img = sprites.p1.sitCatch;
+          p1Bounce = Math.sin(t * 14) > 0.2 ? -1 : 0;
+        } else if (giftsFlow.eleonora.phase === 'caught_pop' || giftsFlow.eleonora.phase === 'holding') {
+          p1Img = sprites.p1.sitHoldGift;
+          if (giftsFlow.eleonora.phase === 'caught_pop') {
+            p1Bounce = Math.round(Math.sin((giftsFlow.eleonora.timer / 0.24) * Math.PI) * 2);
+          } else if (giftsFlow.eleonora.wiggle > 0) {
+            p1OffsetX = Math.round(Math.sin(t * 36) * 2);
+            p1Bounce = -1;
+          } else if ((t + 0.8) % 2.6 < 0.38) {
+            p1Bounce = -1;
+          }
+        } else if (giftsFlow.dalila.phase === 'lifting') {
+          p1Img = sprites.p1.amazed;
+          p1Bounce = Math.sin(t * 5) > 0.5 ? -1 : 0;
         } else if (friends.p1.smirkTimer > 0) {
           p1Img = sprites.p1.smirk;
         } else if (friends.p1.mode === 'sip' && drinks.cola.delivered) {
@@ -4021,6 +4564,22 @@
           p2Img = sprites.p2.standAmazed;
         } else if (babbo.stage === 'walk_to_group') {
           p2Img = drinks.tea.delivered ? sprites.p2.standHoldTea : sprites.p2.standLaugh;
+        } else if (giftsFlow.nicole.phase === 'flying') {
+          p2Img = sprites.p2.sitCatch;
+          p2Bounce = Math.sin(t * 14 + 0.7) > 0.2 ? -1 : 0;
+        } else if (giftsFlow.nicole.phase === 'caught_pop' || giftsFlow.nicole.phase === 'holding') {
+          p2Img = sprites.p2.sitHoldGift;
+          if (giftsFlow.nicole.phase === 'caught_pop') {
+            p2Bounce = Math.round(Math.sin((giftsFlow.nicole.timer / 0.24) * Math.PI) * 2);
+          } else if (giftsFlow.nicole.wiggle > 0) {
+            p2OffsetX = Math.round(Math.sin(t * 36) * 2);
+            p2Bounce = -1;
+          } else if (t % 2.6 < 0.38) {
+            p2Bounce = -1;
+          }
+        } else if (giftsFlow.dalila.phase === 'lifting') {
+          p2Img = sprites.p2.amazed;
+          p2Bounce = Math.sin(t * 5 + 0.8) > 0.5 ? -1 : 0;
         } else if (friends.p2.mode === 'phone') {
           p2Img = sprites.p2.phone;
           p2Bounce = Math.sin(t * 2.4) > 0.7 ? 1 : 0;
@@ -4082,6 +4641,40 @@
           p3Img = sprites.p3.standAmazed;
         } else if (babbo.stage === 'walk_to_group') {
           p3Img = drinks.ginseng.delivered ? sprites.p3.standHoldGinseng : sprites.p3.standLaugh;
+        } else if (giftsFlow.dalila.phase === 'flying') {
+          p3Img = sprites.p3.sitCatch;
+          p3Bounce = Math.sin(t * 14 + 1.4) > 0.2 ? -1 : 0;
+        } else if (giftsFlow.dalila.phase === 'caught_pop' || giftsFlow.dalila.phase === 'holding') {
+          p3Img = sprites.p3.sitHoldGift;
+          if (giftsFlow.dalila.phase === 'caught_pop') {
+            p3Bounce = Math.round(Math.sin((giftsFlow.dalila.timer / 0.24) * Math.PI) * 2);
+          } else if ((t + 1.6) % 2.5 < 0.42) {
+            p3Bounce = -1;
+          }
+        } else if (giftsFlow.dalila.phase === 'unwrapping') {
+          p3Img = sprites.p3.sitOpenGift;
+          p3OffsetX = Math.round(Math.sin(t * 42) * 1.4);
+          p3Bounce = Math.floor(t * 16) % 2 === 0 ? -1 : 0;
+        } else if (giftsFlow.dalila.phase === 'lifting') {
+          p3Img = sprites.p3.sitLiftPlush;
+          const jump = giftsFlow.dalila.timer < 0.38 ? -Math.round(Math.sin((giftsFlow.dalila.timer / 0.38) * Math.PI) * 4) : 0;
+          p3Bounce = jump + (Math.sin(t * 6.5) > 0.4 ? -1 : 0);
+        } else if (giftsFlow.dalila.phase === 'hugging') {
+          const dSub = giftsFlow.dalila.extraSquish > 0 ? 1 : (giftsFlow.dalila.hugCycle < 1.4 ? 0 : (giftsFlow.dalila.hugCycle < 2.8 ? 1 : 2));
+          if (dSub === 0) {
+            p3Img = sprites.p3.sitHugPlush1;
+            p3Bounce = Math.sin(t * 3.0) > 0.65 ? -1 : 0;
+          } else if (dSub === 1) {
+            // STRITOLANDO forte il peluche con micro-tremolio di tenerezza!
+            p3Img = sprites.p3.sitHugPlushSquish;
+            p3OffsetX = Math.round(Math.sin(t * 34) * 1.1);
+            p3Bounce = Math.floor(t * 12) % 2 === 0 ? 1 : 0;
+          } else {
+            // Ci gioca saltellandolo allegra!
+            p3Img = sprites.p3.sitHugPlushPlay;
+            p3OffsetX = Math.round(Math.sin(t * 7.5) * 1.3);
+            p3Bounce = Math.sin(t * 9.0) > 0.25 ? -2 : 0;
+          }
         } else if (friends.p3.mode === 'facepalm') {
           p3Img = sprites.p3.facepalm;
         } else if (friends.p3.mode === 'sip' && drinks.ginseng.delivered) {
@@ -4120,7 +4713,7 @@
             frImg = sprites.babbo.sitIdle;
           } else if (activeSkit === 'nicole_hunk') {
             frImg = sprites.babbo.sitLaugh;
-          } else if (girlsCelebrate) {
+          } else if (girlsCelebrate || giftsFlow.dalila.phase === 'lifting') {
             frImg = sprites.babbo.sitLaugh;
             frBounce = Math.floor(t * 4.5 + 1) % 2 === 0 ? -1 : 0;
           } else if (friends.franci.mode === 'laugh') {
@@ -4167,7 +4760,33 @@
 
         // Eleonora e Dalila (sopra Franci quando gli toccano il petto dai lati!)
         drawChar(p1Img, p1X + p1OffsetX, p1BaseY + p1Bounce, p1DrawH);
-        drawChar(p3Img, p3X + p3OffsetX, charBaseY + p3Bounce, drawH);
+
+        // Alone dorato radioso con raggi rotanti dietro il peluche alzato trionfante da Dalila!
+        const p3IsLift = (p3Img === sprites.p3.sitLiftPlush);
+        const p3DrawH = p3IsLift ? 74 : drawH;
+        const p3DrawY = p3IsLift ? (charBaseY - 13 + p3Bounce) : (charBaseY + p3Bounce);
+        if (p3IsLift) {
+          const haloX = p3X + 23;
+          const haloY = p3DrawY + 12;
+          const rg = ctx.createRadialGradient(haloX, haloY, 3, haloX, haloY, 28);
+          rg.addColorStop(0, 'rgba(255, 248, 178, 0.72)');
+          rg.addColorStop(0.45, 'rgba(255, 198, 78, 0.34)');
+          rg.addColorStop(1, 'rgba(255, 150, 95, 0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(haloX - 28, haloY - 28, 56, 56);
+          // Raggi di luce dorata che ruotano dolcemente attorno al peluche!
+          for (let r = 0; r < 8; r++) {
+            const ang = t * 1.4 + (r * Math.PI) / 4;
+            const d0 = 13, d1 = 21 + (r % 2) * 4;
+            const rx = Math.round(haloX + Math.cos(ang) * d0);
+            const ry = Math.round(haloY + Math.sin(ang) * d0);
+            const rx2 = Math.round(haloX + Math.cos(ang) * d1);
+            const ry2 = Math.round(haloY + Math.sin(ang) * d1);
+            px(rx, ry, 2, 2, '#fff5a8');
+            px(rx2, ry2, 1, 1, '#ffd24d');
+          }
+        }
+        drawChar(p3Img, p3X + p3OffsetX, p3DrawY, p3DrawH);
 
         // Nicole davanti quando non è dietro Franci
         if (!nicoleBehindFranci) {
@@ -4202,7 +4821,7 @@
         }
 
         // Luce azzurrina del telefono sul viso/occhiali di Nicole (solo durante la chiacchiera normale!)
-        if (!activeSkit && !girlsCelebrate && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'phone') {
+        if (!activeSkit && !girlsCelebrate && giftsFlow.nicole.phase === 'none' && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'phone') {
           const phonePulse = 0.78 + 0.22 * Math.sin(t * 6.5);
           const pg = ctx.createRadialGradient(p2Cx + 2, baseY + 39, 2, p2Cx + 1, baseY + 32, 15);
           pg.addColorStop(0, `rgba(145, 220, 255, ${(0.42 * phonePulse).toFixed(3)})`);
@@ -4212,7 +4831,7 @@
         }
 
         // Effetto "boop!" giocoso (solo quando Nicole tocca Eleonora nella chiacchiera normale!)
-        if (!activeSkit && !girlsCelebrate && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'poke' && Math.sin(t * 11) > 0.25) {
+        if (!activeSkit && !girlsCelebrate && giftsFlow.nicole.phase === 'none' && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'poke' && Math.sin(t * 11) > 0.25) {
           const tx = p1Cx - 7;
           const ty = baseY + 37;
           px(tx - 2, ty - 2, 1, 1, '#ff77c8');
@@ -4307,6 +4926,13 @@
           // Mentre Aron e Thomas corrono, Eleonora urla felicemente "ARON!" e Dalila urla felicemente "THOMAS!"
           drawTextBubble(p1Cx, bubY1 - 4, 'ARON!', { boxX: p1Cx - 2, bg: '#fff4cc', fg: '#c92244' });
           drawTextBubble(p3Cx, bubY3 + 2, 'THOMAS!', { boxX: Math.min(W - 24, p3Cx + 12), bg: '#fff4cc', fg: '#8c3b18' });
+        } else if (giftsFlow.dalila.phase === 'lifting') {
+          // Dalila alza trionfante il peluche Hello Kitty!!
+          drawTextBubble(p3Cx, p3DrawY - 2, 'HELLO KITTY!', { boxX: Math.min(W - 30, p3Cx + 4), bg: '#fff4fa', fg: '#c9186a', heart: true });
+          drawSpeechBubble(p1Cx, bubY1, 'wow', t);
+          if (isFourSeated) drawSpeechBubble(frCx, bubYFr, 'laugh', t);
+        } else if (giftsFlow.dalila.phase === 'hugging' && (giftsFlow.dalila.extraSquish > 0 || (giftsFlow.dalila.hugCycle >= 1.4 && giftsFlow.dalila.hugCycle < 2.8 && giftsFlow.dalila.squishCount <= 2))) {
+          drawTextBubble(p3Cx, bubY3 + 2, 'SQUISH!', { boxX: Math.min(W - 26, p3Cx + 10), bg: '#ffe6f3', fg: '#c9186a', heart: true });
         } else if (drinks.tea.thanksTimer > 0 || drinks.cola.thanksTimer > 0 || drinks.ginseng.thanksTimer > 0) {
           // Le ragazze ringraziano felicemente Marco appena gli porta da bere!
           if (drinks.tea.thanksTimer > 0) {
@@ -4995,6 +5621,8 @@
 
         // Aggiorna Marco (caduta camino -> 2 rimbalzi col sedere -> vassoio fermo -> consegne veloci -> corsa sul muro -> saluto da destra!)
         updateMarco(dt);
+        // Aggiorna distribuzione regali dal sacco e apertura regalo di Dalila!
+        updateGiftsFlow(dt);
       }
 
       function render(now) {
@@ -5049,6 +5677,7 @@
         drawFriendsOnRug(t);
         drawDeliveredDrinks(t);
         drawSantaSack(t);
+        drawGiftsFlowOverlay(t);
         if (marco.stage !== 'drop_chimney') drawMarco(t);
         drawDogs(t, 'front');
         drawTouchEffects();
@@ -5114,6 +5743,14 @@
           if (isFour) {
             // 1) NICOLE (sinistra, cx = 56)
             if (x >= 32 && x <= 70) {
+              if (giftsFlow.nicole.phase === 'holding') {
+                giftsFlow.nicole.wiggle = 0.65;
+                spawnGiftParticles(56, 288, 'catch_yellow');
+                playSnowChimeSfx();
+                playGiggleSfx(2);
+                showToast('Pacco giallo di Nicole! Presto apribile — prova quello rosso di Dalila! 🎁');
+                return;
+              }
               friends.skit.kind = 'nicole_hunk';
               friends.skit.time = 0;
               friends.skit.duration = 4.8;
@@ -5126,6 +5763,14 @@
             }
             // 2) ELEONORA (centro-sinistra, cx = 87)
             if (x >= 71 && x <= 102) {
+              if (giftsFlow.eleonora.phase === 'holding') {
+                giftsFlow.eleonora.wiggle = 0.65;
+                spawnGiftParticles(87, 287, 'catch_green');
+                playSnowChimeSfx();
+                playGiggleSfx(1);
+                showToast('Pacco verde di Eleonora! Presto apribile — prova quello rosso di Dalila! 🎁');
+                return;
+              }
               friends.skit.kind = 'eleonora_scream';
               friends.skit.time = 0;
               friends.skit.duration = 4.2;
@@ -5146,6 +5791,22 @@
             }
             // 4) DALILA (destra, cx = 151)
             if (x >= 136 && x <= 176) {
+              if (giftsFlow.dalila.phase === 'holding') {
+                startDalilaUnbox();
+                return;
+              }
+              if (giftsFlow.dalila.phase === 'unwrapping' || giftsFlow.dalila.phase === 'lifting') {
+                spawnGiftParticles(151, 260, 'squish_hearts');
+                return;
+              }
+              if (giftsFlow.dalila.phase === 'hugging') {
+                giftsFlow.dalila.extraSquish = 1.25;
+                playPlushSquishSfx();
+                playGiggleSfx(3);
+                spawnGiftParticles(151, 272, 'squish_hearts');
+                showToast('SQUISH!! Dalila adora il suo peluche Hello Kitty! ♥');
+                return;
+              }
               friends.skit.kind = 'dalila_opera';
               friends.skit.time = 0;
               friends.skit.duration = 4.6;
@@ -5157,6 +5818,14 @@
           } else {
             // 1) Tocco su NICOLE (sinistra) -> mostra il telefono col bell'uomo muscoloso + Eleonora & Dalila "che bono"!
             if (x >= 48 && x <= 89) {
+              if (giftsFlow.nicole.phase === 'holding') {
+                giftsFlow.nicole.wiggle = 0.65;
+                spawnGiftParticles(73, 288, 'catch_yellow');
+                playSnowChimeSfx();
+                playGiggleSfx(2);
+                showToast('Pacco giallo di Nicole! Presto apribile — prova quello rosso di Dalila! 🎁');
+                return;
+              }
               friends.skit.kind = 'nicole_hunk';
               friends.skit.time = 0;
               friends.skit.duration = 4.8;
@@ -5169,6 +5838,14 @@
             }
             // 2) Tocco su ELEONORA (centro) -> si alza e URLA, Nicole & Dalila si tappano le orecchie ridendo "ELEONOO!"
             if (x >= 90 && x <= 126) {
+              if (giftsFlow.eleonora.phase === 'holding') {
+                giftsFlow.eleonora.wiggle = 0.65;
+                spawnGiftParticles(108, 287, 'catch_green');
+                playSnowChimeSfx();
+                playGiggleSfx(1);
+                showToast('Pacco verde di Eleonora! Presto apribile — prova quello rosso di Dalila! 🎁');
+                return;
+              }
               friends.skit.kind = 'eleonora_scream';
               friends.skit.time = 0;
               friends.skit.duration = 4.2;
@@ -5179,6 +5856,18 @@
             }
             // 3) Tocco su DALILA (destra) -> canta in lirico + Nicole & Eleonora stupefatte "la liricae"!
             if (x >= 127 && x <= 168) {
+              if (giftsFlow.dalila.phase === 'holding') {
+                startDalilaUnbox();
+                return;
+              }
+              if (giftsFlow.dalila.phase === 'hugging') {
+                giftsFlow.dalila.extraSquish = 1.25;
+                playPlushSquishSfx();
+                playGiggleSfx(3);
+                spawnGiftParticles(143, 272, 'squish_hearts');
+                showToast('SQUISH!! Dalila adora il suo peluche Hello Kitty! ♥');
+                return;
+              }
               friends.skit.kind = 'dalila_opera';
               friends.skit.time = 0;
               friends.skit.duration = 4.6;
@@ -5384,7 +6073,7 @@
         G2:98.00, A2:110.00, B2:123.47,
         C3:130.81, D3:146.83, E3:164.81, F3:174.61, Fs3:185.00, G3:196.00, A3:220.00, B3:246.94,
         C4:261.63, D4:293.66, E4:329.63, F4:349.23, Fs4:369.99, G4:392.00, A4:440.00, B4:493.88,
-        C5:523.25, D5:587.33, E5:659.25, F5:698.46, Fs5:739.99, G5:783.99, A5:880.00, B5:987.77, C6:1046.50,
+        C5:523.25, D5:587.33, E5:659.25, F5:698.46, Fs5:739.99, G5:783.99, A5:880.00, B5:987.77, C6:1046.50, E6:1318.51, G6:1567.98,
       };
 
       // ============================================================
@@ -6866,6 +7555,126 @@
         });
       }
 
+      // Caricamento magico del sacco prima di lanciare i 3 regali!
+      function playSackChargeSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 1.18);
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.09, now + 0.95);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 1.24);
+        osc.connect(env); env.connect(fxGain);
+        osc.start(now); osc.stop(now + 1.26);
+        [330, 440, 554, 659, 880].forEach((f, i) => {
+          const t0 = now + 0.16 + i * 0.2;
+          const s = audioCtx.createOscillator();
+          const e = audioCtx.createGain();
+          s.type = 'sine';
+          s.frequency.setValueAtTime(f, t0);
+          e.gain.setValueAtTime(0.05, t0);
+          e.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+          s.connect(e); e.connect(fxGain);
+          s.start(t0); s.stop(t0 + 0.17);
+        });
+      }
+
+      // POP festoso del sacco che lancia i 3 regali in aria!
+      function playSackPopSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+        env.gain.setValueAtTime(0.16, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(env); env.connect(fxGain);
+        osc.start(now); osc.stop(now + 0.25);
+        playWhooshSfx();
+      }
+
+      // Morbido "pop!" quando ciascuna ragazza afferra il suo pacco tra le mani!
+      function playCatchPopSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.09);
+        env.gain.setValueAtTime(0.09, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(env); env.connect(fxGain);
+        osc.start(now); osc.stop(now + 0.14);
+      }
+
+      // Fruscio carta regalo strappata + scintillio ascendente!
+      function playUnwrapSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const len = Math.floor(audioCtx.sampleRate * 0.34);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.sin((i / len) * Math.PI);
+          d[i] = (Math.random() * 2 - 1) * env * 0.7;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2200, now);
+        bp.frequency.exponentialRampToValueAtTime(4200, now + 0.32);
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.11, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        src.connect(bp); bp.connect(env); env.connect(fxGain);
+        src.start(now); src.stop(now + 0.35);
+      }
+
+      // Fanfara trionfante stile "item reveal" quando Dalila alza il peluche Hello Kitty!
+      function playPlushRevealFanfareSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const notes = [N.C5, N.E5, N.G5, N.B5, N.C6, N.E6, N.G6];
+        notes.forEach((f, i) => {
+          const t0 = now + i * 0.068;
+          const dur = i === notes.length - 1 ? 0.65 : 0.24;
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = i >= 4 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, t0);
+          env.gain.setValueAtTime(0.001, t0);
+          env.gain.linearRampToValueAtTime(i === notes.length - 1 ? 0.13 : 0.09, t0 + 0.015);
+          env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(env); env.connect(fxGain);
+          osc.start(t0); osc.stop(t0 + dur + 0.02);
+        });
+      }
+
+      // Tenero "squish/squeak" morbido quando Dalila stritola il peluche!
+      function playPlushSquishSfx() {
+        if (!audioOn || !audioCtx || !fxGain) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(920, now + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.18);
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.075, now + 0.03);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        osc.connect(env); env.connect(fxGain);
+        osc.start(now); osc.stop(now + 0.22);
+      }
+
       function startCozyAudio() {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtor) return;
@@ -7420,19 +8229,7 @@
 
       giftsBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        babbo.giftsOpened = true;
-        babbo.celebrateTimer = 3.5;
-        playSantaRevealSfx();
-        playGiggleSfx(1);
-        setTimeout(() => playGiggleSfx(2), 140);
-        setTimeout(() => playGiggleSfx(3), 280);
-        setTimeout(() => playGiggleSfx(4), 400);
-        spawnTouchEffect(87, 256, 'tree');
-        spawnTouchEffect(56, 260, 'heart');
-        spawnTouchEffect(119, 256, 'gold');
-        spawnTouchEffect(151, 260, 'pink');
-        spawnTouchEffect(babbo.sackX + 22, babbo.sackY + 18, 'gold');
-        showToast('Buon Natale SMASHIE! Regali presi!');
+        startGiftsLaunch();
       });
 
       stampBtn.addEventListener('click', (e) => {
