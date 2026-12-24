@@ -3485,6 +3485,14 @@
                 col: Math.random() < 0.5 ? '#fff7c2' : col,
               });
             }
+            // Dopo 5 secondi con il pacco in mano, lo posano davanti a sé e tornano alle animazioni normali!
+            if (g.timer >= 5.0) {
+              g.phase = 'gift_placed';
+              g.timer = 0;
+              playBoopSfx();
+            }
+          } else if (g.phase === 'gift_placed') {
+            g.timer += dt;
           }
         }
 
@@ -3746,7 +3754,34 @@
           }
         });
 
-        // 3) Regali aperti posati davanti alle ragazze sul tappeto (cliccabili per riattivare l'animazione!)
+        // 3) Pacchi chiusi posati davanti alle ragazze sul tappeto dopo i 5s (quando sarà possibile aprirli li riprenderanno in mano!)
+        const placedGiftX = {
+          nicole:   babbo.stage === 'sit_together' ? 55 : 73,
+          eleonora: babbo.stage === 'sit_together' ? 82 : 108,
+          dalila:   babbo.stage === 'sit_together' ? 151 : 143,
+        };
+        ['nicole', 'eleonora', 'dalila'].forEach((k, idx) => {
+          const g = giftsFlow[k];
+          if (g.phase !== 'gift_placed') return;
+          const img = sprites.regali[g.color];
+          if (!img || !img.complete || !img.naturalWidth) return;
+          const gx = placedGiftX[k] - 8 + (g.wiggle > 0 ? Math.round(Math.sin(t * 36) * 1.6) : 0);
+          const gy = 304 + (g.wiggle > 0 ? -1 : 0);
+          ctx.fillStyle = 'rgba(28, 12, 16, 0.36)';
+          ctx.fillRect(gx + 2, 318, 12, 3);
+          ctx.drawImage(img, gx, gy, 16, 16);
+          // Piccolo luccichio dolce sul fiocco del pacco posato
+          const tw = Math.sin(t * 4.5 + idx * 2.1);
+          if (tw > 0.55) {
+            px(gx + 12, gy + 1, 1, 1, '#ffffff');
+            if (tw > 0.82) {
+              px(gx + 11, gy + 1, 3, 1, '#fff6b0');
+              px(gx + 12, gy, 1, 3, '#fff6b0');
+            }
+          }
+        });
+
+        // 4) Regali aperti posati davanti alle ragazze sul tappeto (cliccabili per riattivare l'animazione!)
         if (giftsFlow.dalila.phase === 'placed' && sprites.regali.plush.complete && sprites.regali.plush.naturalWidth > 0) {
           const px0 = centers.dalila.cx - 8;
           const py0 = 303;
@@ -5026,7 +5061,7 @@
         }
 
         // Luce azzurrina del telefono sul viso/occhiali di Nicole (solo durante la chiacchiera normale!)
-        if (!activeSkit && !girlsCelebrate && giftsFlow.nicole.phase === 'none' && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'phone') {
+        if (!activeSkit && !girlsCelebrate && (giftsFlow.nicole.phase === 'none' || giftsFlow.nicole.phase === 'gift_placed') && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'phone') {
           const phonePulse = 0.78 + 0.22 * Math.sin(t * 6.5);
           const pg = ctx.createRadialGradient(p2Cx + 2, baseY + 39, 2, p2Cx + 1, baseY + 32, 15);
           pg.addColorStop(0, `rgba(145, 220, 255, ${(0.42 * phonePulse).toFixed(3)})`);
@@ -5036,7 +5071,7 @@
         }
 
         // Effetto "boop!" giocoso (solo quando Nicole tocca Eleonora nella chiacchiera normale!)
-        if (!activeSkit && !girlsCelebrate && giftsFlow.nicole.phase === 'none' && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'poke' && Math.sin(t * 11) > 0.25) {
+        if (!activeSkit && !girlsCelebrate && (giftsFlow.nicole.phase === 'none' || giftsFlow.nicole.phase === 'gift_placed') && (babbo.stage === 'hidden' || isFourSeated) && friends.p2.mode === 'poke' && Math.sin(t * 11) > 0.25) {
           const tx = p1Cx - 7;
           const ty = baseY + 37;
           px(tx - 2, ty - 2, 1, 1, '#ff77c8');
@@ -5962,11 +5997,36 @@
         if (giftsFlow.sackPhase === 'empty' && babbo.sackVisible) {
           const lcx = babbo.sackCurX;
           const lcy = babbo.sackCurBottom - 16;
-          if (x >= lcx - 22 && x <= lcx + 22 && y >= lcy - 18 && y <= lcy + 18) {
+          if (x >= lcx - 18 && x <= lcx + 18 && y >= lcy - 16 && y <= lcy + 18) {
             spawnTouchEffect(lcx, lcy, 'gold');
             playSnowChimeSfx();
             openLetterModal();
             return;
+          }
+        }
+
+        // Tocco sui pacchi chiusi posati davanti alle ragazze sul tappeto:
+        // quando sarà possibile aprirli, la ragazza lo riprende in mano e parte l'apertura; ora mostra "Ancora non si può aprire"!
+        {
+          const placedCenters = [
+            { key: 'nicole',   cx: isFour ? 55 : 73,  who: 2, burst: 'catch_yellow' },
+            { key: 'eleonora', cx: isFour ? 82 : 108, who: 1, burst: 'catch_green' },
+            { key: 'dalila',   cx: isFour ? 151 : 143, who: 3, burst: 'catch_red' },
+          ];
+          for (const pc of placedCenters) {
+            const g = giftsFlow[pc.key];
+            if (g.phase === 'gift_placed' && x >= pc.cx - 10 && x <= pc.cx + 10 && y >= 302 && y <= 324) {
+              if (pc.key === 'dalila' && ENABLE_DALILA_UNBOX) {
+                startDalilaUnbox();
+              } else {
+                g.wiggle = 0.65;
+                spawnGiftParticles(pc.cx, 310, pc.burst);
+                playSnowChimeSfx();
+                playGiggleSfx(pc.who);
+                showToast('Ancora non si può aprire');
+              }
+              return;
+            }
           }
         }
 
