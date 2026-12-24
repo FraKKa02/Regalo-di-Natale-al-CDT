@@ -630,7 +630,7 @@
       letter-spacing: 0.4px;
     }
 
-    /* Lettera molto rovinata sul sacco: zoom totale a tutto schermo! */
+    /* Lettera molto rovinata sul sacco: zoom con sfondo stanza visibile e leggermente sfocato! */
     .letter-modal {
       position: absolute;
       inset: 0;
@@ -639,10 +639,11 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 16px 14px 14px;
-      background: rgba(12, 6, 8, 0.86);
+      gap: 12px;
+      padding: 20px;
+      background: rgba(16, 8, 12, 0.42);
       backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.28s ease;
@@ -656,10 +657,11 @@
 
     .worn-letter-sheet {
       position: relative;
-      width: 100%;
-      flex: 1;
-      max-height: calc(100% - 28px);
-      padding: 26px 22px 28px;
+      width: 78%;
+      max-width: 270px;
+      height: 60%;
+      max-height: 410px;
+      padding: 22px 18px 24px;
       background:
         /* Macchie di usura / caffè / umidità */
         radial-gradient(ellipse 46% 32% at 14% 12%, rgba(112, 66, 26, 0.34), transparent 72%),
