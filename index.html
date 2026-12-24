@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#12090c" />
   <title>Cozy Christmas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
   <style>
     * {
       box-sizing: border-box;
@@ -639,11 +642,11 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding: 20px;
-      background: rgba(16, 8, 12, 0.42);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
+      gap: 10px;
+      padding: 18px 16px;
+      background: rgba(16, 8, 12, 0.44);
+      backdrop-filter: blur(3.5px);
+      -webkit-backdrop-filter: blur(3.5px);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.28s ease;
@@ -655,98 +658,161 @@
       pointer-events: auto;
     }
 
-    .worn-letter-sheet {
-      position: relative;
-      width: 78%;
-      max-width: 270px;
-      height: 60%;
-      max-height: 410px;
-      padding: 22px 18px 24px;
-      background:
-        /* Macchie di usura / caffè / umidità */
-        radial-gradient(ellipse 46% 32% at 14% 12%, rgba(112, 66, 26, 0.34), transparent 72%),
-        radial-gradient(ellipse 38% 28% at 88% 84%, rgba(96, 52, 20, 0.42), transparent 70%),
-        radial-gradient(circle at 82% 20%, rgba(138, 88, 38, 0.24), transparent 36%),
-        radial-gradient(circle at 22% 76%, rgba(124, 74, 30, 0.28), transparent 32%),
-        /* Pieghe profonde orizzontali e verticali della lettera spiegazzata */
-        linear-gradient(180deg,
-          transparent 0%, transparent 32.5%,
-          rgba(78, 44, 16, 0.26) 33.2%, rgba(255, 245, 214, 0.35) 33.8%, transparent 35%,
-          transparent 65.5%,
-          rgba(78, 44, 16, 0.28) 66.2%, rgba(255, 245, 214, 0.32) 66.8%, transparent 68%,
-          transparent 100%),
-        linear-gradient(90deg,
-          transparent 0%, transparent 48.5%,
-          rgba(78, 44, 16, 0.22) 49.6%, rgba(255, 245, 214, 0.3) 50.4%, transparent 51.8%,
-          transparent 100%),
-        /* Carta antica ingiallita con vignette bruciacchiata */
-        radial-gradient(ellipse 92% 92% at 50% 48%, #efe0b9 0%, #dfc48e 58%, #ba8f52 88%, #7d4e24 100%);
-      /* Bordi irregolari e strappati per effetto lettera molto rovinata! */
-      clip-path: polygon(
-        2% 1%, 14% 0.4%, 17% 2.1%, 28% 0.6%, 43% 1.4%, 47% 0.3%, 62% 1.2%, 75% 0.5%, 80% 2.3%, 93% 0.8%, 98.5% 2.5%,
-        99.4% 15%, 97.6% 22%, 99.6% 36%, 98.2% 48%, 99.5% 63%, 97.4% 72%, 99.2% 86%, 97.5% 98%,
-        86% 99.2%, 78% 97.6%, 64% 99.4%, 51% 98.1%, 38% 99.5%, 24% 97.8%, 11% 99.3%, 1.8% 97.4%,
-        0.6% 84%, 2.4% 74%, 0.5% 58%, 2.1% 45%, 0.4% 31%, 2.2% 18%, 0.8% 6%
-      );
-      box-shadow:
-        inset 0 0 38px rgba(72, 36, 12, 0.68),
-        inset 0 0 12px rgba(48, 22, 6, 0.55),
-        0 18px 44px rgba(0, 0, 0, 0.85);
-      transform: scale(0.24) rotate(-4deg);
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    .worn-letter-wrap {
+      width: 86%;
+      max-width: 316px;
+      max-height: 82%;
       display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.72)) drop-shadow(0 2px 4px rgba(32, 14, 4, 0.85));
+      transform: scale(0.24) rotate(-3.5deg);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .letter-modal.visible .worn-letter-sheet {
+    .letter-modal.visible .worn-letter-wrap {
       transform: scale(1) rotate(0deg);
     }
 
-    /* Grana ruvida + strappi/crepe sottili sulla carta */
+    .worn-letter-sheet {
+      position: relative;
+      width: 100%;
+      max-height: 100%;
+      padding: 24px 22px 22px;
+      background:
+        /* Macchie di usura / caffè / umidità */
+        radial-gradient(ellipse 46% 32% at 14% 10%, rgba(112, 64, 24, 0.34), transparent 72%),
+        radial-gradient(ellipse 42% 30% at 88% 86%, rgba(92, 48, 18, 0.42), transparent 70%),
+        radial-gradient(circle at 84% 18%, rgba(138, 86, 36, 0.22), transparent 34%),
+        radial-gradient(circle at 18% 78%, rgba(124, 72, 28, 0.26), transparent 32%),
+        /* Pieghe morbide della lettera spiegazzata */
+        linear-gradient(180deg,
+          transparent 0%, transparent 33%,
+          rgba(78, 44, 16, 0.20) 33.7%, rgba(255, 246, 218, 0.30) 34.4%, transparent 35.6%,
+          transparent 66%,
+          rgba(78, 44, 16, 0.22) 66.7%, rgba(255, 246, 218, 0.28) 67.4%, transparent 68.6%,
+          transparent 100%),
+        linear-gradient(90deg,
+          transparent 0%, transparent 48.8%,
+          rgba(78, 44, 16, 0.16) 49.7%, rgba(255, 246, 218, 0.24) 50.4%, transparent 51.5%,
+          transparent 100%),
+        /* Carta pergamena antica ingiallita con bordi bruniti */
+        radial-gradient(ellipse 92% 90% at 50% 48%, #f3e6c4 0%, #e4cb96 62%, #c29858 90%, #865528 100%);
+      /* Bordi organici fini e realisticamente consumati da pergamena antica (niente punte spigolose!) */
+      clip-path: polygon(
+        1.5% 1.2%, 6% 0.5%, 11% 1.0%, 15% 0.4%, 19% 1.5%, 24% 0.6%, 31% 0.9%, 38% 0.3%, 44% 1.1%,
+        50% 0.5%, 56% 1.0%, 63% 0.4%, 69% 1.2%, 75% 0.6%, 81% 1.6%, 87% 0.5%, 93% 0.9%, 98.2% 1.5%,
+        99.2% 6%, 98.5% 12%, 99.4% 19%, 98.3% 25%, 99.3% 32%, 98.6% 39%, 99.5% 47%, 98.4% 54%,
+        99.3% 62%, 98.2% 69%, 99.4% 76%, 98.5% 83%, 99.2% 90%, 98.4% 96%, 97.5% 98.6%,
+        92% 99.3%, 86% 98.5%, 80% 99.4%, 73% 98.6%, 66% 99.2%, 59% 98.4%, 52% 99.3%, 45% 98.7%,
+        38% 99.4%, 31% 98.5%, 24% 99.2%, 17% 98.3%, 11% 99.3%, 5% 98.6%, 1.6% 98.0%,
+        0.7% 92%, 1.5% 85%, 0.6% 78%, 1.7% 71%, 0.8% 63%, 1.5% 56%, 0.6% 48%, 1.6% 41%,
+        0.7% 33%, 1.7% 26%, 0.6% 18%, 1.5% 11%, 0.8% 5%
+      );
+      box-shadow:
+        inset 0 0 28px rgba(76, 38, 12, 0.72),
+        inset 0 0 9px rgba(46, 20, 6, 0.62);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .worn-letter-sheet::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Cornicetta pergamena sottile & grana carta antica */
     .worn-letter-sheet::before {
       content: '';
       position: absolute;
-      inset: 0;
+      inset: 8px;
       pointer-events: none;
+      border: 1px solid rgba(112, 62, 24, 0.38);
+      box-shadow: inset 0 0 0 2px rgba(248, 236, 204, 0.25);
       background-image:
-        repeating-linear-gradient(12deg, rgba(94, 54, 22, 0.04) 0px, rgba(94, 54, 22, 0.04) 1px, transparent 1px, transparent 5px),
-        repeating-linear-gradient(-74deg, rgba(64, 34, 12, 0.035) 0px, rgba(64, 34, 12, 0.035) 1px, transparent 1px, transparent 7px);
-      border: 6px solid rgba(86, 46, 16, 0.24);
+        repeating-linear-gradient(12deg, rgba(94, 54, 22, 0.035) 0px, rgba(94, 54, 22, 0.035) 1px, transparent 1px, transparent 5px),
+        repeating-linear-gradient(-74deg, rgba(64, 34, 12, 0.03) 0px, rgba(64, 34, 12, 0.03) 1px, transparent 1px, transparent 7px);
     }
 
-    /* Piccola bruciatura / macchia d'angolo */
+    /* Piccolo sigillo di ceralacca natalizia in basso a sinistra */
     .worn-letter-sheet::after {
-      content: '';
+      content: '✦';
       position: absolute;
-      right: 12px;
-      bottom: 12px;
-      width: 34px;
-      height: 34px;
+      left: 16px;
+      bottom: 14px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       pointer-events: none;
-      background: radial-gradient(circle, rgba(140, 26, 38, 0.38) 0%, rgba(110, 18, 28, 0.18) 55%, transparent 72%);
-      opacity: 0.65;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: rgba(255, 220, 178, 0.82);
+      background: radial-gradient(circle at 38% 35%, #c93042 0%, #8e1828 65%, #5c0d18 100%);
+      box-shadow: 0 2px 5px rgba(48, 12, 10, 0.55), inset 0 1px 2px rgba(255, 168, 168, 0.45);
+      opacity: 0.88;
     }
 
     .worn-letter-text {
       position: relative;
       z-index: 1;
-      flex: 1;
-      overflow-y: auto;
-      font-family: Georgia, 'Times New Roman', serif;
-      font-size: 14px;
-      line-height: 1.65;
-      color: #3b2210;
-      text-shadow: 0 1px 0 rgba(255, 244, 214, 0.45);
-      white-space: pre-wrap;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 0 2px 4px;
+      color: #361d0e;
+      text-shadow: 0 1px 0 rgba(255, 246, 220, 0.48);
+    }
+
+    .letter-title {
+      font-family: 'UnifrakturMaguntia', 'Palatino Linotype', Georgia, serif;
+      font-size: 24px;
+      line-height: 1.15;
+      color: #5e111a;
+      text-align: center;
+      letter-spacing: 0.4px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(120, 56, 26, 0.34);
+    }
+
+    .letter-body {
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.48;
+      text-align: justify;
+      color: #341c0d;
+    }
+
+    .letter-wishes {
+      font-family: 'UnifrakturMaguntia', 'Palatino Linotype', Georgia, serif;
+      font-size: 20px;
+      line-height: 1.2;
+      color: #7c1420;
+      text-align: center;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+
+    .letter-sign {
+      font-family: 'Great Vibes', 'Brush Script MT', Georgia, cursive;
+      font-size: 24px;
+      line-height: 1.1;
+      color: #2f170a;
+      text-align: right;
+      padding-right: 4px;
+      margin-top: -2px;
     }
 
     .letter-sub {
       font-family: 'Courier New', Courier, monospace;
       font-size: 9.5px;
-      color: rgba(255, 232, 210, 0.76);
+      color: rgba(255, 232, 210, 0.82);
       letter-spacing: 0.4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     }
 
     /* Selettore vinili del giradischi (4 dischi + ritorno musica natalizia!) */
@@ -990,8 +1056,15 @@
       <div class="stella-sub">Tocca per tornare alla stanza</div>
     </div>
     <div class="letter-modal" id="letterModal" role="dialog" aria-modal="true" aria-label="Lettera rovinata">
-      <div class="worn-letter-sheet">
-        <div class="worn-letter-text" id="wornLetterText"></div>
+      <div class="worn-letter-wrap">
+        <div class="worn-letter-sheet">
+          <div class="worn-letter-text" id="wornLetterText">
+            <div class="letter-title">Al consiglio del troiaio:</div>
+            <p class="letter-body">Non è possibile ritenere questi ultimi momenti di quest'anno memorabili, forse considererei l'opposto. Questo però non dovrebbe scalfire affatto tutto ciò che è stato, di fatto, tra alti e bassi, grazie a voi ho trovato divertimento in cose che nemmeno avevo mai considerato. Vi ringrazio con tutto me stesso per la bella amicizia che mi avete donato, prometto che ne farò tesoro e spero che non vi sarà mai fine.</p>
+            <div class="letter-wishes">Buon Natale belle &lt;3</div>
+            <div class="letter-sign">da FraKKa</div>
+          </div>
+        </div>
       </div>
       <div class="letter-sub">Tocca per chiudere</div>
     </div>
